@@ -16,7 +16,7 @@
 <div class="divider"></div><h2>Modeling tools</h2><div class="row"><button id="frame">Frame all</button><button id="gridToggle">Hide grid</button></div>
 <h3>Draw a solid</h3><div class="field"><label>Extrusion height (inches)</label><input id="drawHeight" value="12"></div><button id="drawMode">＋ Draw rectangle on ground</button><div class="hint" id="drawHint">Click two opposite corners on the ground plane to create an extruded solid.</div>
 <h3>Push / Pull</h3><div class="field"><label>Distance (inches)</label><input id="pushDistance" value="1"></div><button id="pushPull" disabled>Apply to selected face</button><div class="hint">Select a face, enter a distance, then push or pull that face.</div>
-<h3>Move / rotate interactively</h3><div class="row"><button id="moveGizmo" class="primary">Move gizmo</button><button id="rotateGizmo">Rotate gizmo</button></div><div class="row"><button id="duplicate">Duplicate selected</button><button id="snapToggle" class="primary">Snapping: on</button></div><div class="hint">Use the colored arrows to drag along an axis, or the rotation rings to rotate. Snapping aligns component faces, edges, and centers when they get close.</div>
+<h3>Move / rotate interactively</h3><div class="row"><button id="moveGizmo" class="primary">Move gizmo</button><button id="rotateGizmo">Rotate gizmo</button></div><div class="row"><button id="duplicate">Duplicate selected</button><button id="snapToggle" class="primary">Snapping: on</button></div><div class="hint">Use the colored arrows to drag along an axis, or the rotation rings to rotate. Snapping aligns board ends, faces, edges, and corners when they get close. Rotation stays manual.</div>
 <h3>Edit selected dimensions</h3><div class="row"><div class="field"><label>Length</label><input id="editLen" value="0"></div><div class="field"><label>Thickness</label><input id="editThick" value="0"></div><div class="field"><label>Width</label><input id="editWidth" value="0"></div></div><button id="applyDimensions">Apply dimensions</button><div class="field"><label>Component material</label><select id="editSpecies"><option value="25">SPF</option><option value="33">Douglas fir</option><option value="35">Southern yellow pine</option><option value="23">Cedar</option><option value="44">Oak / maple</option><option value="35">Plywood</option><option value="42">MDF</option></select></div><button id="applyMaterial">Apply material</button>
 <h3>Position selected</h3><div class="row"><div class="field"><label>X</label><input id="posX" value="0"></div><div class="field"><label>Y</label><input id="posY" value="0"></div><div class="field"><label>Z</label><input id="posZ" value="0"></div></div><button id="applyMove">Set position</button>
 <h3>Rotate selected</h3><div class="row"><div class="field"><label>X°</label><input id="rotX" value="0"></div><div class="field"><label>Y°</label><input id="rotY" value="0"></div><div class="field"><label>Z°</label><input id="rotZ" value="0"></div></div><button id="applyRotate">Set rotation</button>
@@ -50,7 +50,37 @@ function syncDimensionFields(){if(!selected)return;const d=selected.mesh.userDat
 function boxesOverlap(a,b,epsilon=.02){return a.min.x<b.max.x-epsilon&&a.max.x>b.min.x+epsilon&&a.min.y<b.max.y-epsilon&&a.max.y>b.min.y+epsilon&&a.min.z<b.max.z-epsilon&&a.max.z>b.min.z+epsilon}
 function collidesAt(position){if(!selected)return false;const old=selected.mesh.position.clone();selected.mesh.position.copy(position);const candidate=new THREE.Box3().setFromObject(selected.mesh);selected.mesh.position.copy(old);return items.some(other=>other!==selected&&boxesOverlap(candidate,new THREE.Box3().setFromObject(other.mesh)))}
 function constrainSelectedMovement(){if(!selected||!lastSafePosition)return;const desired=selected.mesh.position.clone(),safe=lastSafePosition.clone();for(const axis of ['x','y','z']){selected.mesh.position.copy(safe);selected.mesh.position[axis]=desired[axis];if(collidesAt(selected.mesh.position))selected.mesh.position[axis]=safe[axis];else safe[axis]=desired[axis]}selected.mesh.position.copy(safe)}
-function snapSelected(){if(!selected)return;const a=new THREE.Box3().setFromObject(selected.mesh),amin=a.min,amax=a.max;let best=null,threshold=1.25;for(const other of items){if(other===selected)continue;const b=new THREE.Box3().setFromObject(other.mesh);for(const axis of ['x','y','z']){const others=['x','y','z'].filter(k=>k!==axis);if(others.every(k=>Math.min(amax[k],b.max[k])-Math.max(amin[k],b.min[k])>.05)){for(const [from,to] of [[amax[axis],b.min[axis]],[amin[axis],b.max[axis]]]){const delta=to-from;if(Math.abs(delta)<threshold&&(!best||Math.abs(delta)<Math.abs(best.delta)))best={axis,delta}}}}}if(best){const candidate=selected.mesh.position.clone();candidate[best.axis]+=best.delta;if(!collidesAt(candidate)){selected.mesh.position.copy(candidate);lastSnapPosition=candidate.clone()}}}
+function snapSelected(){
+ if(!selected)return;
+ const a=new THREE.Box3().setFromObject(selected.mesh),centerA=a.getCenter(new THREE.Vector3());
+ let best=null;const threshold=1.5,maxDistance=2.1,touchTolerance=.04,overlapTolerance=.06;
+ for(const other of items){
+  if(other===selected)continue;
+  const b=new THREE.Box3().setFromObject(other.mesh),centerB=b.getCenter(new THREE.Vector3());
+  const choices=['x','y','z'].map(axis=>[
+   b.min[axis]-a.min[axis],b.max[axis]-a.min[axis],
+   b.min[axis]-a.max[axis],b.max[axis]-a.max[axis],
+   centerB[axis]-centerA[axis]
+  ]);
+  for(const dx of choices[0])for(const dy of choices[1])for(const dz of choices[2]){
+   const delta=new THREE.Vector3(dx,dy,dz),distance=delta.length();
+   if(distance<.015||distance>maxDistance||Math.max(Math.abs(dx),Math.abs(dy),Math.abs(dz))>threshold)continue;
+   const movedMin=a.min.clone().add(delta),movedMax=a.max.clone().add(delta);
+   const gaps=['x','y','z'].map(axis=>Math.max(b.min[axis]-movedMax[axis],movedMin[axis]-b.max[axis],0));
+   const touches=gaps.filter(g=>g<=touchTolerance).length;
+   if(!touches)continue;
+   const separated=gaps.some(g=>g>overlapTolerance);
+   if(separated)continue;
+   const overlaps=['x','y','z'].map(axis=>Math.min(movedMax[axis],b.max[axis])-Math.max(movedMin[axis],b.min[axis]));
+   if(overlaps.some(v=>v < -overlapTolerance))continue;
+   const candidate=selected.mesh.position.clone().add(delta);
+   if(collidesAt(candidate))continue;
+   const score=distance+(touches>1?.12*(touches-1):0);
+   if(!best||score<best.score)best={candidate,score};
+  }
+ }
+ if(best){selected.mesh.position.copy(best.candidate);lastSnapPosition=best.candidate.clone()}
+}
 function updateSummary(){let vol=0,weight=0;for(const it of items){const v=it.thick*it.width*it.len/1728;it.weight=v*it.density;vol+=v;weight+=it.weight}document.getElementById('weight').textContent=weight.toFixed(1)+' lb';document.getElementById('volume').textContent=vol.toFixed(2)+' ft³';document.getElementById('weightNote').textContent=items.length+' component'+(items.length===1?'':'s')+' · approximate';renderParts()}
 function frameAll(){if(!items.length){controls.target.set(0,0,0);camera.position.set(110,95,125);return}const box=new THREE.Box3();items.forEach(it=>box.expandByObject(it.mesh));const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z,25);controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(max*1.5,max*1.2,max*1.7));camera.lookAt(center)}
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(viewport);resize();
