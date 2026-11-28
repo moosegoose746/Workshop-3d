@@ -26,7 +26,7 @@
 <div class="hint" id="layoutMarkList">No layout marks on this board.</div>
 <button id="clearLayoutMarks">Clear marks</button>
 </div></details>
-<details class="tool-section"><summary>Edit Selected</summary><div class="section-body">
+<details class="tool-section" id="editSection"><summary>Edit Selected</summary><div class="section-body">
 <div class="hint">Dimensions and placement for the selected component.</div>
 <h3>Dimensions</h3><div class="row"><div class="field"><label>Length</label><input id="editLen" value="0"></div><div class="field"><label>Thickness</label><input id="editThick" value="0"></div><div class="field"><label>Width</label><input id="editWidth" value="0"></div></div><button id="applyDimensions">Apply dimensions</button>
 <div class="field"><label>Component material</label><select id="editSpecies"><option value="25">SPF</option><option value="33">Douglas fir</option><option value="35">Southern yellow pine</option><option value="23">Cedar</option><option value="44">Oak / maple</option><option value="35">Plywood</option><option value="42">MDF</option></select></div><button id="applyMaterial">Apply material</button>
@@ -64,7 +64,7 @@ function fmt(n){const sign=n<0?'-':'';n=Math.abs(n);let w=Math.floor(n+1e-8),num
 function dims(){const k=document.getElementById('lumber').value;return k==='custom'?[parseInches(customT.value),parseInches(customW.value)]:presets[k]}
 function density(){return species.value==='custom'?Number(densityInput.value):Number(species.value)}
 const lumber=document.getElementById('lumber'),customT=document.getElementById('customT'),customW=document.getElementById('customW'),species=document.getElementById('species'),densityInput=document.getElementById('density');
-function setSelected(item){selected=item;lastSafePosition=item?item.mesh.position.clone():null;transformToolbar.hidden=!item;items.forEach(x=>x.mesh.material.emissive.setHex(x===item?0x49301a:0));if(item){transform.attach(item.mesh);syncFields();syncDimensionFields()}else{transform.detach()}buildDimensionAnnotations(item);renderLayoutMarks(item);renderParts()}
+function setSelected(item){selected=item;lastSafePosition=item?item.mesh.position.clone():null;document.getElementById("editSection").open=!!item;transformToolbar.hidden=!item;items.forEach(x=>x.mesh.material.emissive.setHex(x===item?0x49301a:0));if(item){transform.attach(item.mesh);syncFields();syncDimensionFields()}else{transform.detach()}buildDimensionAnnotations(item);renderLayoutMarks(item);renderParts()}
 function addBoard(){const key=lumber.value,[thick,width]=dims(),len=parseInches(document.getElementById('length').value);if(!(thick>0&&width>0&&len>0&&Number.isFinite(len))){alert('Enter positive dimensions in inches. Fractions such as 35 1/2 are supported.');return}
  const geo=new THREE.BoxGeometry(len,thick,width),mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xb9824e,roughness:.82}));mesh.position.set(0,thick/2,nextZ+width/2);mesh.userData.dims={x:len,y:thick,z:width};scene.add(mesh);
  const item={mesh,key,nominal:key==='custom'?'Custom':key.replace('x','×'),thick,width,len,species:species.selectedOptions[0].text.split(' ·')[0],density:density()};items.push(item);nextZ+=width+3;setSelected(item);updateSummary();frameAll()}
