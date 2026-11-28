@@ -140,7 +140,7 @@ function addLayoutMark(distance){
 function syncDimensionFields(){if(!selected)return;const d=selected.mesh.userData.dims;editLen.value=fmt(d.x);editThick.value=fmt(d.y);editWidth.value=fmt(d.z);const densities=[25,33,35,23,44,35,42];const ix=densities.indexOf(selected.density);editSpecies.selectedIndex=ix>=0?ix:0}
 function boxesOverlap(a,b,epsilon=.02){return a.min.x<b.max.x-epsilon&&a.max.x>b.min.x+epsilon&&a.min.y<b.max.y-epsilon&&a.max.y>b.min.y+epsilon&&a.min.z<b.max.z-epsilon&&a.max.z>b.min.z+epsilon}
 function collidesAt(position){if(!selected)return false;const old=selected.mesh.position.clone();selected.mesh.position.copy(position);const candidate=new THREE.Box3().setFromObject(selected.mesh);selected.mesh.position.copy(old);return items.some(other=>other!==selected&&boxesOverlap(candidate,new THREE.Box3().setFromObject(other.mesh)))}
-function constrainSelectedMovement(){if(!selected||!lastSafePosition)return;const desired=selected.mesh.position.clone(),safe=lastSafePosition.clone();for(const axis of ['x','y','z']){selected.mesh.position.copy(safe);selected.mesh.position[axis]=desired[axis];if(collidesAt(selected.mesh.position))selected.mesh.position[axis]=safe[axis];else safe[axis]=desired[axis]}selected.mesh.position.copy(safe)}
+function constrainSelectedMovement(){if(!selected||!lastSafePosition)return;const desired=selected.mesh.position.clone(),safe=lastSafePosition.clone();for(const axis of ['x','y','z']){selected.mesh.position.copy(safe);selected.mesh.position[axis]=desired[axis];if(collidesAt(selected.mesh.position))selected.mesh.position[axis]=safe[axis];else safe[axis]=desired[axis]}selected.mesh.position.copy(safe);const bounds=new THREE.Box3().setFromObject(selected.mesh);if(bounds.min.y<0)selected.mesh.position.y+=-bounds.min.y}
 function snapSelected(){
  if(!selected)return;
  const threshold=1.5,mesh=selected.mesh,d=mesh.userData.dims;
@@ -158,6 +158,11 @@ function snapSelected(){
   other.mesh.updateMatrixWorld(true);
   refs.push({point:new THREE.Vector3(-od.x/2,0,0),label:'A end'});
   refs.push({point:new THREE.Vector3(od.x/2,0,0),label:'B end'});
+  // Broad-face centers let a vertical member's end face meet a horizontal member's face.
+  refs.push({point:new THREE.Vector3(0,od.y/2,0),label:'top face'});
+  refs.push({point:new THREE.Vector3(0,-od.y/2,0),label:'bottom face'});
+  refs.push({point:new THREE.Vector3(0,0,od.z/2),label:'side face'});
+  refs.push({point:new THREE.Vector3(0,0,-od.z/2),label:'side face'});
   (other.layoutMarks||[]).forEach((mark,i)=>{
    const x=markLocalX(mark,od);
    if(x<=-od.x/2||x>=od.x/2)return;
