@@ -59,7 +59,7 @@
 </div></details>
 <details class="tool-section"><summary>Assembly</summary><div class="section-body">
 <div class="row"><button id="duplicate">Duplicate selected</button><button id="snapToggle" class="primary">Snapping: on</button></div>
-<div class="hint">Use the Move and Rotate controls in the workspace. Snapping aligns component faces when they approach one another.</div>
+<div class="hint">Move a component near another board to snap its corners or face centers to that board’s A/B ends and layout marks. Face alignment snapping remains active too.</div><div class="hint" id="snapStatus" aria-live="polite">Reference snapping is ready. Select a board and move it near another board’s reference points.</div>
 </div></details>
 <details class="tool-section"><summary>Drawing Tools</summary><div class="section-body">
 <div class="row"><button id="frame">Frame all</button><button id="gridToggle">Hide grid</button></div>
@@ -72,11 +72,11 @@
 <aside class="right"><h2>Project summary</h2><div class="stat"><small>Estimated total weight</small><div class="value" id="weight">0.0 lb</div><small id="weightNote">0 components</small></div><div class="stat"><small>Total volume</small><div class="value" id="volume">0.00 ft³</div></div><h3>Components</h3><div id="parts"><div class="empty">No components yet. Add a board to get started.</div></div><div class="divider"></div><div class="hint">Select a component in the list or tap it in the 3D view. Weight estimates are approximate and depend on moisture content and material grade.</div></aside></div></div>
 <script type="module">
 import * as THREE from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {TransformControls} from 'three/addons/controls/TransformControls.js';
-const viewport=document.getElementById('viewport'),scene=new THREE.Scene();scene.background=new THREE.Color(0x171a1f);
+const viewport=document.getElementById('viewport'),scene=new THREE.Scene();scene.background=new THREE.Color(0x171a1f);const snapIndicator=new THREE.Group();const snapLineMaterial=new THREE.LineBasicMaterial({color:0x68d6a1,depthTest:false});for(const axis of [new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)]){const geometry=new THREE.BufferGeometry().setFromPoints([axis.clone().multiplyScalar(-.8),axis.clone().multiplyScalar(.8)]);const line=new THREE.Line(geometry,snapLineMaterial);line.renderOrder=30;snapIndicator.add(line)}snapIndicator.visible=false;scene.add(snapIndicator);
 const camera=new THREE.PerspectiveCamera(45,1,.1,10000);camera.position.set(110,95,125);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.prepend(renderer.domElement);let dimensionsVisible=true,dimensionItem=null;
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enableZoom=true;controls.zoomSpeed=1.2;controls.minDistance=8;controls.maxDistance=2500;
-const transform=new TransformControls(camera,renderer.domElement);transform.setMode("translate");transform.rotationSnap=THREE.MathUtils.degToRad(15);scene.add(transform.getHelper());function hidePlaneHandles(control){control.getHelper().traverse(obj=>{if(["XY","YZ","XZ"].includes(obj.name)){obj.visible=false;if(obj.material){for(const m of Array.isArray(obj.material)?obj.material:[obj.material])m.visible=false;}}});}hidePlaneHandles(transform);let transformMode="translate",snapping=true,lastSnapPosition=null,lastSafePosition=null;transform.addEventListener("dragging-changed",e=>{controls.enabled=!e.value;if(e.value&&selected&&transformMode==="translate")lastSafePosition=selected.mesh.position.clone();});transform.addEventListener("objectChange",()=>{if(selected){if(transformMode==="translate"){constrainSelectedMovement();if(snapping)snapSelected();lastSafePosition=selected.mesh.position.clone();}else if(transformMode==="rotate"){keepSelectedAboveGround();}}syncFields()});
+const transform=new TransformControls(camera,renderer.domElement);transform.setMode("translate");transform.rotationSnap=THREE.MathUtils.degToRad(15);scene.add(transform.getHelper());function hidePlaneHandles(control){control.getHelper().traverse(obj=>{if(["XY","YZ","XZ"].includes(obj.name)){obj.visible=false;if(obj.material){for(const m of Array.isArray(obj.material)?obj.material:[obj.material])m.visible=false;}}});}hidePlaneHandles(transform);let transformMode="translate",snapping=true,lastSnapPosition=null,lastSafePosition=null;transform.addEventListener("dragging-changed",e=>{controls.enabled=!e.value;if(e.value&&selected&&transformMode==="translate")lastSafePosition=selected.mesh.position.clone();if(!e.value){snapIndicator.visible=false;}});transform.addEventListener("objectChange",()=>{if(selected){if(transformMode==="translate"){constrainSelectedMovement();if(snapping)snapSelected();lastSafePosition=selected.mesh.position.clone();}else if(transformMode==="rotate"){keepSelectedAboveGround();}}syncFields()});
 const summary=document.querySelector('aside.right'),summaryToggle=document.getElementById('summaryToggle');summaryToggle.onclick=()=>{const open=summary.classList.toggle('summary-open');summaryToggle.textContent=open?'Close summary':'Project summary'};
 scene.add(new THREE.HemisphereLight(0xffffff,0x59606a,2));const light=new THREE.DirectionalLight(0xffffff,2.1);light.position.set(80,130,90);scene.add(light);
 const grid=new THREE.GridHelper(240,48,0x59616b,0x303741);scene.add(grid);scene.add(new THREE.AxesHelper(25));
@@ -143,8 +143,47 @@ function collidesAt(position){if(!selected)return false;const old=selected.mesh.
 function constrainSelectedMovement(){if(!selected||!lastSafePosition)return;const desired=selected.mesh.position.clone(),safe=lastSafePosition.clone();for(const axis of ['x','y','z']){selected.mesh.position.copy(safe);selected.mesh.position[axis]=desired[axis];if(collidesAt(selected.mesh.position))selected.mesh.position[axis]=safe[axis];else safe[axis]=desired[axis]}selected.mesh.position.copy(safe)}
 function snapSelected(){
  if(!selected)return;
- const moving=new THREE.Box3().setFromObject(selected.mesh);
- let best=null;const threshold=1.5,overlapEpsilon=.025;
+ const threshold=1.5,mesh=selected.mesh,d=mesh.userData.dims;
+ mesh.updateMatrixWorld(true);
+ const source=[];
+ for(const x of [-d.x/2,d.x/2])for(const y of [-d.y/2,d.y/2])for(const z of [-d.z/2,d.z/2])source.push(new THREE.Vector3(x,y,z));
+ source.push(new THREE.Vector3(0,-d.y/2,0),new THREE.Vector3(0,d.y/2,0),new THREE.Vector3(0,0,-d.z/2),new THREE.Vector3(0,0,d.z/2),new THREE.Vector3(-d.x/2,0,0),new THREE.Vector3(d.x/2,0,0));
+ for(const x of [-d.x/2,d.x/2])for(const y of [-d.y/2,d.y/2])source.push(new THREE.Vector3(x,y,0));
+ for(const x of [-d.x/2,d.x/2])for(const z of [-d.z/2,d.z/2])source.push(new THREE.Vector3(x,0,z));
+ for(const y of [-d.y/2,d.y/2])for(const z of [-d.z/2,d.z/2])source.push(new THREE.Vector3(0,y,z));
+ let pointBest=null;
+ for(const other of items){
+  if(other===selected)continue;
+  const od=other.mesh.userData.dims,refs=[];
+  other.mesh.updateMatrixWorld(true);
+  refs.push({point:new THREE.Vector3(-od.x/2,0,0),label:'A end'});
+  refs.push({point:new THREE.Vector3(od.x/2,0,0),label:'B end'});
+  (other.layoutMarks||[]).forEach((mark,i)=>{
+   const x=markLocalX(mark,od);
+   if(x<=-od.x/2||x>=od.x/2)return;
+   const face=other.layoutFace;
+   if(face?.axis==='y')refs.push({point:new THREE.Vector3(x,face.sign*(od.y/2+.035),0),label:'mark '+(i+1)});
+   else if(face?.axis==='z')refs.push({point:new THREE.Vector3(x,0,face.sign*(od.z/2+.035)),label:'mark '+(i+1)});
+  });
+  for(const ref of refs){
+   const targetPoint=other.mesh.localToWorld(ref.point.clone());
+   for(const localAnchor of source){
+    const sourcePoint=mesh.localToWorld(localAnchor.clone()),delta=targetPoint.clone().sub(sourcePoint),distance=delta.length();
+    if(distance<.01||distance>threshold)continue;
+    const candidate=mesh.position.clone().add(delta);
+    if(collidesAt(candidate))continue;
+    if(!pointBest||distance<pointBest.distance)pointBest={candidate,targetPoint,distance,label:ref.label,board:other.nominal||'board'};
+   }
+  }
+ }
+ if(pointBest){
+  mesh.position.copy(pointBest.candidate);lastSnapPosition=pointBest.candidate.clone();
+  snapIndicator.position.copy(pointBest.targetPoint);snapIndicator.visible=true;
+  const status=document.getElementById('snapStatus');if(status)status.textContent='Snapped to '+pointBest.label+' on '+pointBest.board+'.';
+  return;
+ }
+ snapIndicator.visible=false;
+ const moving=new THREE.Box3().setFromObject(mesh);let best=null;const overlapEpsilon=.025;
  for(const other of items){
   if(other===selected)continue;
   const target=new THREE.Box3().setFromObject(other.mesh);
@@ -155,13 +194,14 @@ function snapSelected(){
    for(const [movingFace,targetFace] of [['min','max'],['max','min']]){
     const delta=target[targetFace][axis]-moving[movingFace][axis];
     if(Math.abs(delta)<.01||Math.abs(delta)>threshold)continue;
-    const candidate=selected.mesh.position.clone();candidate[axis]+=delta;
+    const candidate=mesh.position.clone();candidate[axis]+=delta;
     if(collidesAt(candidate))continue;
     if(!best||Math.abs(delta)<Math.abs(best.delta))best={candidate,delta};
    }
   }
  }
- if(best){selected.mesh.position.copy(best.candidate);lastSnapPosition=best.candidate.clone()}
+ if(best){mesh.position.copy(best.candidate);lastSnapPosition=best.candidate.clone();const status=document.getElementById('snapStatus');if(status)status.textContent='Snapped component faces into alignment.'}
+ else {const status=document.getElementById('snapStatus');if(status)status.textContent='Reference snapping is ready. Move closer to another board’s ends or layout marks.'}
 }
 function updateSummary(){let vol=0,weight=0;for(const it of items){const v=it.thick*it.width*it.len/1728;it.weight=v*it.density;vol+=v;weight+=it.weight}document.getElementById('weight').textContent=weight.toFixed(1)+' lb';document.getElementById('volume').textContent=vol.toFixed(2)+' ft³';document.getElementById('weightNote').textContent=items.length+' component'+(items.length===1?'':'s')+' · approximate';renderParts()}
 function frameAll(){if(!items.length){controls.target.set(0,0,0);camera.position.set(110,95,125);return}const box=new THREE.Box3();items.forEach(it=>box.expandByObject(it.mesh));const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z,25);controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(max*1.5,max*1.2,max*1.7));camera.lookAt(center)}
@@ -241,7 +281,7 @@ pushPull.onclick=()=>{if(!selected||!selectedFace)return;const d=parseInches(doc
 document.getElementById('applyMove').onclick=()=>{if(!selected)return;const v=['X','Y','Z'].map(k=>parseInches(document.getElementById('pos'+k).value));if(v.some(x=>!Number.isFinite(x)))return alert('Enter valid positions.');selected.mesh.position.set(...v);controls.target.copy(selected.mesh.position);updateSummary()};
 document.getElementById('applyRotate').onclick=()=>{if(!selected)return;const v=['X','Y','Z'].map(k=>Number(document.getElementById('rot'+k).value)*Math.PI/180);if(v.some(x=>!Number.isFinite(x)))return alert('Enter valid angles.');selected.mesh.rotation.set(...v);keepSelectedAboveGround();syncFields();updateSummary()};
 lumber.onchange=()=>{const custom=lumber.value==='custom';customT.disabled=customW.disabled=!custom};species.onchange=()=>{document.getElementById('densityWrap').hidden=species.value!=='custom';updateSummary()};
-document.getElementById('delete').onclick=()=>{if(!selected)return;transform.detach();scene.remove(selected.mesh);selected.mesh.geometry.dispose();selected.mesh.material.dispose();items.splice(items.indexOf(selected),1);selected=null;selectedFace=null;pushPull.disabled=true;nextZ=items.reduce((a,x)=>Math.max(a,x.mesh.position.z+x.width/2+3),0);updateSummary()};
+document.getElementById('delete').onclick=()=>{if(!selected)return;transform.detach();scene.remove(selected.mesh);selected.mesh.geometry.dispose();selected.mesh.material.dispose();items.splice(items.indexOf(selected),1);selected=null;selectedFace=null;snapIndicator.visible=false;pushPull.disabled=true;nextZ=items.reduce((a,x)=>Math.max(a,x.mesh.position.z+x.width/2+3),0);updateSummary()};
 document.getElementById('gridToggle').onclick=()=>{gridVisible=!gridVisible;grid.visible=gridVisible;document.getElementById('gridToggle').textContent=gridVisible?'Hide grid':'Show grid'};
 document.getElementById('viewTop').onclick=()=>{camera.up.set(0,0,-1);camera.position.set(controls.target.x,controls.target.y+220,controls.target.z+.01);camera.lookAt(controls.target);controls.update()};
 document.getElementById('viewFront').onclick=()=>{camera.up.set(0,1,0);camera.position.set(controls.target.x,controls.target.y+25,controls.target.z+220);camera.lookAt(controls.target);controls.update()};
