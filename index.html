@@ -1,267 +1,70 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#17191d">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
-<title>Workshop 3D</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#17191d"><title>Workshop 3D</title>
 <style>
-:root{color-scheme:dark;--bg:#17191d;--panel:#202329;--panel2:#282c34;--line:#383e48;--text:#edf0f4;--muted:#9da6b3;--accent:#d28b50;--accent2:#e4a56b;--danger:#d56a68}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-button,input{font:inherit}
-button{border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text);padding:9px 12px;cursor:pointer}
-button:hover{border-color:#697381;background:#303641}
-button.primary{background:var(--accent);border-color:var(--accent);color:#17191d;font-weight:700}
-button.primary:hover{background:var(--accent2)}
-button.danger{color:#ffaaa5}
-button:disabled{opacity:.4;cursor:not-allowed}
-#app{height:100%;display:grid;grid-template-rows:54px 1fr;grid-template-columns:minmax(0,1fr)}
-header{grid-column:1;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);background:#1c1f24;z-index:2}
-.brand{font-weight:750;letter-spacing:.2px;white-space:nowrap}.brand span{color:var(--accent)}
-.header-note{color:var(--muted);font-size:12px;margin-left:4px}
-#workspace{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px}
-#viewport-wrap{position:relative;min-width:0;min-height:0;background:#22262d}
-#viewport{width:100%;height:100%;display:block;touch-action:none;outline:none}
-#viewport-help{position:absolute;left:14px;bottom:12px;color:#c2c9d2;background:#17191dcc;border:1px solid #ffffff1c;border-radius:7px;padding:7px 10px;font-size:11px;pointer-events:none}
-#status{position:absolute;right:12px;bottom:12px;color:#b5bec9;background:#17191dcc;border:1px solid #ffffff1c;border-radius:7px;padding:7px 10px;font-size:11px;pointer-events:none}
-aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:15px;display:flex;flex-direction:column;gap:16px}
-.section{display:flex;flex-direction:column;gap:9px}
-.section-title{font-size:11px;font-weight:750;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
-.button-row{display:flex;gap:7px}.button-row>*{flex:1}
-label{display:flex;flex-direction:column;gap:4px;color:#b8c0ca;font-size:12px}
-input{width:100%;min-width:0;background:#171a1f;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:8px 9px;outline:none}
-input:focus{border-color:var(--accent)}
-.field-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.field-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.hint{font-size:11px;color:var(--muted)}
-hr{width:100%;border:0;border-top:1px solid var(--line);margin:0}
-#object-list{display:flex;flex-direction:column;gap:5px;max-height:180px;overflow:auto}
-.object-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 9px;background:transparent}
-.object-item.active{background:#3a3028;border-color:#98653e}
-.swatch{width:10px;height:10px;border-radius:3px;background:#bd8757;flex:none}
-.object-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.empty{color:var(--muted);font-size:12px;padding:5px 0}
-#selected-panel{display:flex;flex-direction:column;gap:9px}
-#selection-empty{color:var(--muted);font-size:12px}
-#delete-btn{width:100%}
-@media(max-width:720px){
- #app{grid-template-rows:48px 1fr}
- header{padding:0 11px}.header-note{display:none}
- #workspace{grid-template-columns:minmax(0,1fr) 220px}
- aside{padding:11px;gap:13px}
- .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- #viewport-help{max-width:calc(100% - 24px);font-size:10px}
-}
-@media(max-width:520px){
- #workspace{grid-template-columns:minmax(0,1fr)}
- aside{position:absolute;right:8px;top:56px;bottom:8px;width:min(245px,78vw);max-height:calc(100% - 64px);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0008;z-index:3}
- #viewport-help{bottom:10px;left:8px;right:8px;width:max-content;max-width:calc(100% - 16px)}
- #status{bottom:49px;right:8px}
-}
+:root{color-scheme:dark;--bg:#17191d;--panel:#22262c;--panel2:#2b3038;--line:#3b424c;--text:#edf0f3;--muted:#aab2bd;--accent:#d69b62;--danger:#d76c6c}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}#app{height:100%;display:grid;grid-template-rows:54px 1fr}header{display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);background:#1d2025}header strong{font-size:16px}header span{color:var(--muted);font-size:12px}.summary-toggle{display:none;margin-left:auto;background:#1769d2;border-color:#3d8bff;color:white}.workspace{min-height:0;display:grid;grid-template-columns:270px minmax(0,1fr) 250px}aside{background:var(--panel);padding:14px;overflow:auto;border-right:1px solid var(--line)}aside.right{border-right:0;border-left:1px solid var(--line)}h2{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:#c5cbd3;margin:2px 0 12px}h3{font-size:13px;margin:16px 0 8px;color:#e2e6eb}.field{margin:10px 0}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}input,select,button{font:inherit}input,select{width:100%;background:#171a1f;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:9px 10px;min-height:38px}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 11px;border-radius:7px;cursor:pointer;min-height:38px}button.primary{background:#9c673e;border-color:#b17a4e;color:white;font-weight:650}button.danger{color:#ffb6b6}button:disabled{opacity:.4}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.hint{color:var(--muted);font-size:11px;line-height:1.45}.divider{height:1px;background:var(--line);margin:14px 0}#viewport{position:relative;min-width:0;min-height:0;background:#171a1f}#viewport canvas{display:block;width:100%;height:100%;touch-action:none}.overlay{position:absolute;left:14px;top:12px;background:#1b1e23d9;border:1px solid #424852;border-radius:8px;padding:8px 10px;color:#cbd1d9;font-size:11px;pointer-events:none}.toolbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:#1d2025ef;border:1px solid var(--line);border-radius:10px;padding:6px;max-width:calc(100% - 16px);overflow-x:auto}.toolbar button{min-height:34px;padding:6px 10px;font-size:12px;white-space:nowrap}.stat{padding:11px;background:#191c21;border:1px solid var(--line);border-radius:8px;margin:8px 0}.stat .value{font-size:22px;font-weight:700;margin-top:3px}.stat small{color:var(--muted)}#parts{display:flex;flex-direction:column;gap:7px}.part{padding:9px;border:1px solid var(--line);border-radius:7px;background:#1a1d22;cursor:pointer}.part.selected{border-color:var(--accent);background:#33291f}.part strong{display:block;font-size:12px}.part small{color:var(--muted)}.empty{color:var(--muted);font-size:12px;padding:10px 0}.footer-note{font-size:10px;color:#87919e;line-height:1.4;margin-top:14px}
+@media(max-width:900px){.workspace{grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 185px}.left{grid-column:1;grid-row:1/3}.right{grid-column:2;grid-row:2;overflow:auto;border-left:1px solid var(--line);border-top:1px solid var(--line);padding:10px}.right .stat{display:inline-block;vertical-align:top;width:calc(50% - 6px);margin:4px 2px;padding:8px}.right .stat .value{font-size:18px}.right h3{margin:8px 0 5px}#parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:5px}header span{display:none}}
+@media(max-width:600px){#app{grid-template-rows:48px 1fr}.summary-toggle{display:inline-block}.workspace{position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.left{grid-column:1;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;overflow:auto;border-right:0}.left h2,.left .divider,.left .hint,.left h3,.left .footer-note{grid-column:1/-1}.left .field{margin:5px 0}.right{display:none;grid-column:auto;grid-row:auto}.right.summary-open{display:block;position:absolute;z-index:30;right:10px;bottom:10px;width:calc(100% - 20px);max-height:65%;overflow:auto;border:1px solid #4389e8;border-radius:12px;box-shadow:0 12px 36px #0009;background:#202833;padding:12px}.right.summary-open #parts{display:flex;flex-direction:row;overflow-x:auto}.part{min-width:145px}.toolbar{bottom:8px}.overlay{font-size:10px}}
 </style>
-</head>
-<body>
-<div id="app">
-<header><div class="brand">WORKSHOP <span>3D</span></div><div class="header-note">A simple space to plan things you build.</div></header>
-<main id="workspace">
-<div id="viewport-wrap"><canvas id="viewport" aria-label="3D modeling workspace"></canvas><div id="viewport-help">Drag to orbit · Two-finger drag to pan · Pinch or scroll to zoom · Tap an object to select</div><div id="status">Ready</div></div>
-<aside>
- <section class="section">
-  <div class="section-title">Create</div>
-  <button class="primary" id="add-box">＋ Add a box</button>
-  <button id="add-2x4">＋ Add 2×4 lumber · 8 ft</button>
-  <div class="hint">Boxes are a starting point for boards, panels, furniture, and structures.</div>
- </section>
- <hr>
- <section class="section">
-  <div class="section-title">Objects</div>
-  <div id="object-list"><div class="empty">No objects yet. Add a box to begin.</div></div>
- </section>
- <hr>
- <section class="section">
-  <div class="section-title">Dimensions · inches</div>
-  <div class="field-grid">
-   <label>Width (X)<input id="dim-x" value="12" inputmode="decimal"></label>
-   <label>Depth (Z)<input id="dim-z" value="12" inputmode="decimal"></label>
-   <label>Height (Y)<input id="dim-y" value="12" inputmode="decimal"></label>
-  </div>
-  <button id="apply-dimensions" disabled>Apply dimensions</button>
-  <div class="hint">Try 3 1/2, 1/2, or 5/16. Decimal inches work too.</div>
- </section>
- <hr>
- <section class="section">
-  <div class="section-title">Position · inches</div>
-  <div class="field-grid">
-   <label>X<input id="pos-x" value="0" inputmode="decimal"></label>
-   <label>Y<input id="pos-y" value="0" inputmode="decimal"></label>
-   <label>Z<input id="pos-z" value="0" inputmode="decimal"></label>
-  </div>
-  <button id="apply-position" disabled>Apply position</button>
- </section>
- <hr>
- <section class="section">
-  <div class="section-title">Selection</div>
-  <div id="selection-empty">Select an object in the workspace or object list to edit it.</div>
-  <div id="selected-panel" hidden>
-   <label>Object name<input id="object-name" value=""></label>
-   <button id="rename-object">Rename object</button>
-   <button id="delete-btn" class="danger">Delete selected object</button>
-  </div>
- </section>
-</aside>
-</main>
-</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script></head><body>
+<div id="app"><header><strong>Workshop 3D</strong><span>Browser-based construction design</span><button id="summaryToggle" class="summary-toggle">Project summary</button></header>
+<div class="workspace"><aside class="left"><h2>Build a component</h2>
+<div class="field"><label for="lumber">Lumber size</label><select id="lumber"><option value="1x2">1×2</option><option value="1x3">1×3</option><option value="1x4">1×4</option><option value="1x6" selected>1×6</option><option value="1x8">1×8</option><option value="2x2">2×2</option><option value="2x4">2×4</option><option value="2x6">2×6</option><option value="2x8">2×8</option><option value="2x10">2×10</option><option value="2x12">2×12</option><option value="4x4">4×4</option><option value="custom">Custom board</option></select></div>
+<div class="field"><label>Length (inches or fraction)</label><input id="length" value="36"></div><div class="row"><div class="field"><label>Custom thickness</label><input id="customT" value="3/4" disabled></div><div class="field"><label>Custom width</label><input id="customW" value="5 1/2" disabled></div></div>
+<div class="field"><label for="species">Material / species</label><select id="species"><option value="25">SPF · 25 lb/ft³</option><option value="33" selected>Douglas fir · 33 lb/ft³</option><option value="35">Southern yellow pine · 35 lb/ft³</option><option value="23">Cedar · 23 lb/ft³</option><option value="44">Oak · 44 lb/ft³</option><option value="44">Maple · 44 lb/ft³</option><option value="35">Plywood · 35 lb/ft³</option><option value="42">MDF · 42 lb/ft³</option><option value="custom">Custom density…</option></select></div>
+<div class="field" id="densityWrap" hidden><label>Custom density (lb/ft³)</label><input id="density" value="30" type="number" min="1"></div><button class="primary" id="add">＋ Add board to model</button>
+<div class="divider"></div><h2>Modeling tools</h2><div class="row"><button id="frame">Frame all</button><button id="gridToggle">Hide grid</button></div>
+<h3>Draw a solid</h3><div class="field"><label>Extrusion height (inches)</label><input id="drawHeight" value="12"></div><button id="drawMode">＋ Draw rectangle on ground</button><div class="hint" id="drawHint">Click two opposite corners on the ground plane to create an extruded solid.</div>
+<h3>Push / Pull</h3><div class="field"><label>Distance (inches)</label><input id="pushDistance" value="1"></div><button id="pushPull" disabled>Apply to selected face</button><div class="hint">Select a face, enter a distance, then push or pull that face.</div>
+<h3>Position selected</h3><div class="row"><div class="field"><label>X</label><input id="posX" value="0"></div><div class="field"><label>Y</label><input id="posY" value="0"></div><div class="field"><label>Z</label><input id="posZ" value="0"></div></div><button id="applyMove">Set position</button>
+<h3>Rotate selected</h3><div class="row"><div class="field"><label>X°</label><input id="rotX" value="0"></div><div class="field"><label>Y°</label><input id="rotY" value="0"></div><div class="field"><label>Z°</label><input id="rotZ" value="0"></div></div><button id="applyRotate">Set rotation</button>
+<div class="hint">Drag to orbit · scroll/pinch to zoom · right-drag or two-finger drag to pan. Tap a component to select it.</div><div class="footer-note">Lumber geometry uses actual surfaced dimensions. Weight is estimated from modeled volume and selected material density.</div></aside>
+<div id="viewport"><div class="overlay">3D WORKSPACE<br>Perspective view · inches</div><div class="toolbar"><button id="viewTop">Top</button><button id="viewFront">Front</button><button id="viewIso">Isometric</button><button id="zoomIn">＋</button><button id="zoomOut">−</button><button id="delete" class="danger">Delete selected</button></div></div>
+<aside class="right"><h2>Project summary</h2><div class="stat"><small>Estimated total weight</small><div class="value" id="weight">0.0 lb</div><small id="weightNote">0 components</small></div><div class="stat"><small>Total volume</small><div class="value" id="volume">0.00 ft³</div></div><h3>Components</h3><div id="parts"><div class="empty">No components yet. Add a board to get started.</div></div><div class="divider"></div><div class="hint">Select a component in the list or tap it in the 3D view. Weight estimates are approximate and depend on moisture content and material grade.</div></aside></div></div>
 <script type="module">
-const statusEl=document.querySelector('#status');
-statusEl.textContent='Loading 3D engine…';
-let THREE, OrbitControls;
-try {
-  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
-  ({ OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js'));
-} catch (error) {
-  const message = error?.message || String(error);
-  statusEl.textContent = '3D engine failed to load';
-  const panel=document.createElement('div');
-  panel.style.cssText='position:absolute;inset:12px 12px 48px;background:#17191df2;border:1px solid #d56a68;border-radius:10px;padding:16px;z-index:5;overflow:auto;color:#fff;font:14px/1.5 system-ui';
-  panel.innerHTML='<strong style="color:#ffaaa5">Could not start the 3D workspace</strong><p>The browser could not load the 3D library. Check your connection and reload.</p><p style="color:#b8c0ca;font-size:12px">Technical detail:</p>';
-  const detail=document.createElement('code');detail.style.cssText='display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:#f2c9a7;font-size:11px';detail.textContent=message;
-  panel.append(detail);document.querySelector('#viewport-wrap').append(panel);
-  throw error;
-}
-
-const canvas=document.querySelector('#viewport');
-const wrap=document.querySelector('#viewport-wrap');
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x252a32);
-scene.fog=new THREE.Fog(0x252a32,420,1050);
-const camera=new THREE.PerspectiveCamera(45,1,0.1,2500);
-camera.position.set(180,145,190);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.dampingFactor=.07;controls.target.set(0,24,0);controls.maxPolarAngle=Math.PI*.495;controls.minDistance=12;controls.maxDistance=1200;
-scene.add(new THREE.HemisphereLight(0xe5edff,0x55505a,2.0));
-const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-120,220,140);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),new THREE.MeshStandardMaterial({color:0x30353d,roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(240,48,0x747d89,0x4a515c);grid.position.y=0;scene.add(grid);
-const axes=new THREE.AxesHelper(28);axes.position.set(0,.08,0);scene.add(axes);
-const objects=[];let selected=null;let nextId=1;
-const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
-const defaultMaterial=()=>new THREE.MeshStandardMaterial({color:0xb98253,roughness:.78,metalness:0});
-const selectedMaterialColor=0xe2a56b;
-const outlineMaterial=new THREE.LineBasicMaterial({color:0xffd09c,transparent:true,opacity:.95});
-function setStatus(s){statusEl.textContent=s}
-function parseLength(raw){
- const s=String(raw??'').trim().toLowerCase().replace(/ inches?| inch| in\b/g,'').trim();
- if(!s)return NaN;
- const feetMatch=s.match(/^(-?\d+(?:\.\d+)?)\s*(?:'|ft\b)/);
- if(feetMatch){
-  const feet=Number(feetMatch[1]);let rest=s.slice(feetMatch[0].length).trim().replace(/^,\s*/,'').replace(/^[+-]/,'').replace(/["']/g,'').trim();
-  if(!rest)return feet*12;
-  const inch=parseFraction(rest);return Number.isFinite(inch)?feet*12+Math.sign(feet||1)*inch:NaN;
- }
- return parseFraction(s.replace(/["']/g,'').trim());
-}
-function parseFraction(s){
- if(/^[-+]?\d*\s*\d+\s*\/\s*\d+$/.test(s)){
-  const m=s.match(/^([+-]?\d*)\s*(\d+)\s*\/\s*(\d+)$/);if(!m)return NaN;
-  const whole=m[1]===''||m[1]==='+'||m[1]==='-'?0:Number(m[1]);const sign=String(m[1]).startsWith('-')?-1:1;
-  return whole+sign*(Number(m[2])/Number(m[3]));
- }
- if(/^[-+]?\d+\s+\d+\s*\/\s*\d+$/.test(s)){
-  const m=s.match(/^(-?\d+)\s+(\d+)\s*\/\s*(\d+)$/);return Number(m[1])+Math.sign(Number(m[1])||1)*Number(m[2])/Number(m[3]);
- }
- if(/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(s))return Number(s);
- return NaN;
-}
-function formatInches(n){
- const sign=n<0?'-':'';let v=Math.round(Math.abs(n)*16);const whole=Math.floor(v/16),rem=v%16;
- const gcd=(a,b)=>b?gcd(b,a%b):a;
- if(!rem)return sign+whole;
- const d=gcd(rem,16);return sign+(whole?whole+' ':'')+(rem/d)+'/'+(16/d);
-}
-function addObject({name='Box',w=12,d=12,h=12,x=0,y=0,z=0,color=0xb98253}={}){
- const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.8}));
- mesh.position.set(x,y+h/2,z);mesh.castShadow=true;mesh.receiveShadow=true;
- mesh.userData={id:nextId++,name,baseColor:color,width:w,depth:d,height:h};
- scene.add(mesh);objects.push(mesh);selectObject(mesh);renderObjectList();setStatus(name+' added');return mesh;
-}
-function removeOutline(){if(selected?.userData.outline){selected.remove(selected.userData.outline);selected.userData.outline.geometry.dispose();delete selected.userData.outline;}}
-function addOutline(mesh){const edges=new THREE.EdgesGeometry(mesh.geometry);const lines=new THREE.LineSegments(edges,outlineMaterial);lines.userData.isOutline=true;mesh.add(lines);mesh.userData.outline=lines;}
-function selectObject(mesh){
- if(selected===mesh)return;
- if(selected){removeOutline();selected.material.color.setHex(selected.userData.baseColor);}
- selected=mesh;
- if(selected){selected.material.color.setHex(selectedMaterialColor);addOutline(selected);}
- updateInspector();renderObjectList();setStatus(selected?'Selected: '+selected.userData.name:'Nothing selected');
-}
-function renderObjectList(){
- const list=document.querySelector('#object-list');list.innerHTML='';
- if(!objects.length){list.innerHTML='<div class="empty">No objects yet. Add a box to begin.</div>';return;}
- for(const mesh of objects){
-  const b=document.createElement('button');b.className='object-item'+(mesh===selected?' active':'');
-  const sw=document.createElement('span');sw.className='swatch';
-  const nm=document.createElement('span');nm.className='object-name';nm.textContent=mesh.userData.name;
-  b.append(sw,nm);b.addEventListener('click',()=>selectObject(mesh));list.append(b);
- }
-}
-function updateInspector(){
- const has=!!selected;
- document.querySelector('#selection-empty').hidden=has;
- document.querySelector('#selected-panel').hidden=!has;
- for(const id of ['dim-x','dim-z','dim-y','pos-x','pos-y','pos-z','apply-dimensions','apply-position'])document.getElementById(id).disabled=!has;
- if(!has)return;
- const u=selected.userData;
- document.querySelector('#dim-x').value=formatInches(u.width);
- document.querySelector('#dim-z').value=formatInches(u.depth);
- document.querySelector('#dim-y').value=formatInches(u.height);
- document.querySelector('#pos-x').value=formatInches(selected.position.x);
- document.querySelector('#pos-y').value=formatInches(selected.position.y-u.height/2);
- document.querySelector('#pos-z').value=formatInches(selected.position.z);
- document.querySelector('#object-name').value=u.name;
-}
-function applyDimensions(){
- if(!selected)return;
- const w=parseLength(document.querySelector('#dim-x').value),d=parseLength(document.querySelector('#dim-z').value),h=parseLength(document.querySelector('#dim-y').value);
- if(![w,d,h].every(v=>Number.isFinite(v)&&v>0&&v<=1200)){setStatus('Enter positive dimensions up to 1,200 inches.');return;}
- const old=selected.geometry;selected.geometry=new THREE.BoxGeometry(w,h,d);old.dispose();
- selected.userData.width=w;selected.userData.depth=d;selected.userData.height=h;selected.position.y=parseLength(document.querySelector('#pos-y').value)+h/2;
- removeOutline();addOutline(selected);updateInspector();setStatus('Dimensions updated');
-}
-function applyPosition(){
- if(!selected)return;
- const x=parseLength(document.querySelector('#pos-x').value),y=parseLength(document.querySelector('#pos-y').value),z=parseLength(document.querySelector('#pos-z').value);
- if(![x,y,z].every(Number.isFinite)){setStatus('Check the position measurements.');return;}
- selected.position.set(x,y+selected.userData.height/2,z);updateInspector();setStatus('Position updated');
-}
-function deleteSelected(){
- if(!selected)return;const gone=selected;removeOutline();scene.remove(gone);gone.geometry.dispose();gone.material.dispose();objects.splice(objects.indexOf(gone),1);selected=null;updateInspector();renderObjectList();setStatus('Object deleted');
-}
-document.querySelector('#add-box').addEventListener('click',()=>addObject({name:'Box '+nextId,x:objects.length?objects.length*18:0}));
-document.querySelector('#add-2x4').addEventListener('click',()=>addObject({name:'2×4 × 8 ft',w:3.5,d:1.5,h:96,x:objects.length?objects.length*8:0,color:0xc49362}));
-document.querySelector('#apply-dimensions').addEventListener('click',applyDimensions);
-document.querySelector('#apply-position').addEventListener('click',applyPosition);
-document.querySelector('#delete-btn').addEventListener('click',deleteSelected);
-document.querySelector('#rename-object').addEventListener('click',()=>{if(!selected)return;const n=document.querySelector('#object-name').value.trim();if(n){selected.userData.name=n;renderObjectList();setStatus('Object renamed')}});
-window.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&selected&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){deleteSelected()}});
-let down=null;
-canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
-canvas.addEventListener('pointerup',e=>{
- if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(moved>5)return;
- const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
- raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(objects,false);selectObject(hits.length?hits[0].object:null);
-});
-function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
-const ro=new ResizeObserver(resize);ro.observe(wrap);resize();
+import * as THREE from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const viewport=document.getElementById('viewport'),scene=new THREE.Scene();scene.background=new THREE.Color(0x171a1f);
+const camera=new THREE.PerspectiveCamera(45,1,.1,10000);camera.position.set(110,95,125);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.prepend(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enableZoom=true;controls.zoomSpeed=1.2;controls.minDistance=8;controls.maxDistance=2500;
+const summary=document.querySelector('aside.right'),summaryToggle=document.getElementById('summaryToggle');summaryToggle.onclick=()=>{const open=summary.classList.toggle('summary-open');summaryToggle.textContent=open?'Close summary':'Project summary'};
+scene.add(new THREE.HemisphereLight(0xffffff,0x59606a,2));const light=new THREE.DirectionalLight(0xffffff,2.1);light.position.set(80,130,90);scene.add(light);
+const grid=new THREE.GridHelper(240,48,0x59616b,0x303741);scene.add(grid);scene.add(new THREE.AxesHelper(25));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),new THREE.MeshStandardMaterial({color:0x20242a,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+const presets={'1x2':[.75,1.5],'1x3':[.75,2.5],'1x4':[.75,3.5],'1x6':[.75,5.5],'1x8':[.75,7.25],'2x2':[1.5,1.5],'2x4':[1.5,3.5],'2x6':[1.5,5.5],'2x8':[1.5,7.25],'2x10':[1.5,9.25],'2x12':[1.5,11.25],'4x4':[3.5,3.5]};
+const items=[];let selected=null,gridVisible=true,nextZ=0,drawMode=false,drawStart=null,selectedFace=null;
+function parseInches(s){s=String(s).trim().replace(/[″″]/g,'');if(!s)return NaN;let sign=1;if(s[0]==='-'){sign=-1;s=s.slice(1).trim()}let n=0;for(const p of s.split(/\s+/)){if(p.includes('/')){const[a,b]=p.split('/').map(Number);if(!b)return NaN;n+=a/b}else{const v=Number(p);if(!Number.isNaN(v))n+=v}}return sign*n}
+function fmt(n){const sign=n<0?'-':'';n=Math.abs(n);let w=Math.floor(n+1e-8),num=Math.round((n-w)*16),den=16;if(num===16){w++;num=0}if(!num)return sign+w;let a=num,b=den;while(b){const t=b;b=a%b;a=t}return sign+(w?w+' ':'')+(num/a)+'/'+(den/a)}
+function dims(){const k=document.getElementById('lumber').value;return k==='custom'?[parseInches(customT.value),parseInches(customW.value)]:presets[k]}
+function density(){return species.value==='custom'?Number(densityInput.value):Number(species.value)}
+const lumber=document.getElementById('lumber'),customT=document.getElementById('customT'),customW=document.getElementById('customW'),species=document.getElementById('species'),densityInput=document.getElementById('density');
+function setSelected(item){selected=item;items.forEach(x=>x.mesh.material.emissive.setHex(x===item?0x49301a:0));renderParts()}
+function addBoard(){const key=lumber.value,[thick,width]=dims(),len=parseInches(length.value);if(!(thick>0&&width>0&&len>0&&Number.isFinite(len))){alert('Enter positive dimensions in inches. Fractions such as 35 1/2 are supported.');return}
+ const geo=new THREE.BoxGeometry(len,thick,width),mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xb9824e,roughness:.82}));mesh.position.set(0,thick/2,nextZ+width/2);mesh.userData.dims={x:len,y:thick,z:width};scene.add(mesh);
+ const item={mesh,key,nominal:key==='custom'?'Custom':key.replace('x','×'),thick,width,len,species:species.selectedOptions[0].text.split(' ·')[0],density:density()};items.push(item);nextZ+=width+3;setSelected(item);updateSummary();frameAll()}
+function renderParts(){const el=document.getElementById('parts');el.innerHTML='';if(!items.length){el.innerHTML='<div class="empty">No components yet. Add a board to get started.</div>';return}items.forEach((it,i)=>{const d=document.createElement('div');d.className='part'+(it===selected?' selected':'');d.innerHTML='<strong>'+(i+1)+'. '+it.nominal+' × '+fmt(it.len)+'&quot;</strong><small>'+fmt(it.thick)+'&quot; × '+fmt(it.width)+'&quot; actual · '+it.species+' · '+(it.weight||0).toFixed(2)+' lb</small>';d.onclick=()=>{setSelected(it);controls.target.copy(it.mesh.position)};el.appendChild(d)})}
+function updateSummary(){let vol=0,weight=0;for(const it of items){const v=it.thick*it.width*it.len/1728;it.weight=v*it.density;vol+=v;weight+=it.weight}document.getElementById('weight').textContent=weight.toFixed(1)+' lb';document.getElementById('volume').textContent=vol.toFixed(2)+' ft³';document.getElementById('weightNote').textContent=items.length+' component'+(items.length===1?'':'s')+' · approximate';renderParts()}
+function frameAll(){if(!items.length){controls.target.set(0,0,0);camera.position.set(110,95,125);return}const box=new THREE.Box3();items.forEach(it=>box.expandByObject(it.mesh));const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z,25);controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(max*1.5,max*1.2,max*1.7));camera.lookAt(center)}
+function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(viewport);resize();
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function pointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera)}
+function groundPoint(e){pointerRay(e);const p=new THREE.Vector3();return raycaster.ray.intersectPlane(groundPlane,p)?p:null}
+function syncFields(){if(!selected)return;['x','y','z'].forEach(k=>document.getElementById('pos'+k.toUpperCase()).value=fmt(selected.mesh.position[k]));['x','y','z'].forEach(k=>document.getElementById('rot'+k.toUpperCase()).value=Math.round(THREE.MathUtils.radToDeg(selected.mesh.rotation[k])*100)/100)}
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(drawMode){const p=groundPoint(e);if(!p)return;if(!drawStart){drawStart=p;drawHint.textContent='First corner set. Tap the opposite corner.'}else{const h=parseInches(drawHeight.value);if(!(h>0)){alert('Enter positive extrusion height.');return}const dx=p.x-drawStart.x,dz=p.z-drawStart.z;if(Math.abs(dx)<.05||Math.abs(dz)<.05){drawStart=null;return}const x=Math.abs(dx),z=Math.abs(dz),mesh=new THREE.Mesh(new THREE.BoxGeometry(x,h,z),new THREE.MeshStandardMaterial({color:0x7896b5,roughness:.82}));mesh.position.set((p.x+drawStart.x)/2,h/2,(p.z+drawStart.z)/2);mesh.userData.dims={x,y:h,z};scene.add(mesh);items.push({mesh,key:'solid',nominal:'Custom solid',thick:h,width:z,len:x,species:'Custom geometry',density:30});setSelected(items.at(-1));updateSummary();drawStart=null;drawMode=false;controls.enabled=true;drawModeBtn.textContent='＋ Draw rectangle on ground';drawHint.textContent='Solid created.';frameAll()}return}
+pointerRay(e);const hits=raycaster.intersectObjects(items.map(x=>x.mesh));if(hits.length){const hit=hits[0];setSelected(items.find(x=>x.mesh===hit.object));selectedFace=hit.face?hit.face.normal.clone():null;pushPull.disabled=!selectedFace;syncFields()}else{selectedFace=null;pushPull.disabled=true}});
+function zoomBy(f){camera.position.sub(controls.target).multiplyScalar(f).add(controls.target);controls.update()}
+viewport.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY<0?.85:1.18)},{passive:false,capture:true});
+document.getElementById('zoomIn').onclick=()=>zoomBy(.8);document.getElementById('zoomOut').onclick=()=>zoomBy(1.25);document.getElementById('add').onclick=addBoard;document.getElementById('frame').onclick=frameAll;
+const drawModeBtn=document.getElementById('drawMode'),drawHint=document.getElementById('drawHint'),drawHeight=document.getElementById('drawHeight'),pushPull=document.getElementById('pushPull');
+drawModeBtn.onclick=()=>{drawMode=!drawMode;drawStart=null;controls.enabled=!drawMode;drawModeBtn.textContent=drawMode?'Cancel drawing':'＋ Draw rectangle on ground';drawHint.textContent=drawMode?'Tap two opposite corners on the ground plane.':'Click two opposite corners to create an extruded solid.'};
+pushPull.onclick=()=>{if(!selected||!selectedFace)return;const d=parseInches(pushDistance.value),n=selectedFace.clone().normalize(),axis=['x','y','z'].reduce((a,k)=>Math.abs(n[k])>Math.abs(n[a])?k:a,'x'),sign=Math.sign(n[axis]),dims=selected.mesh.userData.dims;if(!Number.isFinite(d)||!d||!dims)return;const next=dims[axis]+d;if(next<=0){alert('That would make the dimension zero or negative.');return}const shift=(next-dims[axis])/2*sign,dir=new THREE.Vector3(axis==='x'?1:0,axis==='y'?1:0,axis==='z'?1:0).applyQuaternion(selected.mesh.quaternion);selected.mesh.position.addScaledVector(dir,shift);dims[axis]=next;selected.mesh.geometry.dispose();selected.mesh.geometry=new THREE.BoxGeometry(dims.x,dims.y,dims.z);selected.thick=dims.y;selected.width=dims.z;selected.len=dims.x;selectedFace=null;pushPull.disabled=true;updateSummary();syncFields()};
+document.getElementById('applyMove').onclick=()=>{if(!selected)return;const v=['X','Y','Z'].map(k=>parseInches(document.getElementById('pos'+k).value));if(v.some(x=>!Number.isFinite(x)))return alert('Enter valid positions.');selected.mesh.position.set(...v);controls.target.copy(selected.mesh.position);updateSummary()};
+document.getElementById('applyRotate').onclick=()=>{if(!selected)return;const v=['X','Y','Z'].map(k=>Number(document.getElementById('rot'+k).value)*Math.PI/180);if(v.some(x=>!Number.isFinite(x)))return alert('Enter valid angles.');selected.mesh.rotation.set(...v);updateSummary()};
+lumber.onchange=()=>{const custom=lumber.value==='custom';customT.disabled=customW.disabled=!custom};species.onchange=()=>{densityWrap.hidden=species.value!=='custom';updateSummary()};
+document.getElementById('delete').onclick=()=>{if(!selected)return;scene.remove(selected.mesh);selected.mesh.geometry.dispose();selected.mesh.material.dispose();items.splice(items.indexOf(selected),1);selected=null;selectedFace=null;pushPull.disabled=true;nextZ=items.reduce((a,x)=>Math.max(a,x.mesh.position.z+x.width/2+3),0);updateSummary()};
+document.getElementById('gridToggle').onclick=()=>{gridVisible=!gridVisible;grid.visible=gridVisible;gridToggle.textContent=gridVisible?'Hide grid':'Show grid'};
+document.getElementById('viewTop').onclick=()=>{camera.up.set(0,0,-1);camera.position.set(controls.target.x,controls.target.y+220,controls.target.z+.01);camera.lookAt(controls.target);controls.update()};
+document.getElementById('viewFront').onclick=()=>{camera.up.set(0,1,0);camera.position.set(controls.target.x,controls.target.y+25,controls.target.z+220);camera.lookAt(controls.target);controls.update()};
+document.getElementById('viewIso').onclick=()=>{camera.up.set(0,1,0);camera.position.copy(controls.target).add(new THREE.Vector3(110,95,125));camera.lookAt(controls.target);controls.update()};
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
-setStatus('3D workspace ready · inches');
-renderObjectList();updateInspector();
-</script>
-</body>
-</html>
+</script></body></html>
