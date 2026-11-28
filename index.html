@@ -1,12 +1,252 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Workshop 3D</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17191d">
+<title>Workshop 3D</title>
+<style>
+:root{color-scheme:dark;--bg:#17191d;--panel:#202329;--panel2:#282c34;--line:#383e48;--text:#edf0f4;--muted:#9da6b3;--accent:#d28b50;--accent2:#e4a56b;--danger:#d56a68}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}
+button{border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text);padding:9px 12px;cursor:pointer}
+button:hover{border-color:#697381;background:#303641}
+button.primary{background:var(--accent);border-color:var(--accent);color:#17191d;font-weight:700}
+button.primary:hover{background:var(--accent2)}
+button.danger{color:#ffaaa5}
+button:disabled{opacity:.4;cursor:not-allowed}
+#app{height:100%;display:grid;grid-template-rows:54px 1fr;grid-template-columns:minmax(0,1fr)}
+header{grid-column:1;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);background:#1c1f24;z-index:2}
+.brand{font-weight:750;letter-spacing:.2px;white-space:nowrap}.brand span{color:var(--accent)}
+.header-note{color:var(--muted);font-size:12px;margin-left:4px}
+#workspace{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px}
+#viewport-wrap{position:relative;min-width:0;min-height:0;background:#22262d}
+#viewport{width:100%;height:100%;display:block;touch-action:none;outline:none}
+#viewport-help{position:absolute;left:14px;bottom:12px;color:#c2c9d2;background:#17191dcc;border:1px solid #ffffff1c;border-radius:7px;padding:7px 10px;font-size:11px;pointer-events:none}
+#status{position:absolute;right:12px;bottom:12px;color:#b5bec9;background:#17191dcc;border:1px solid #ffffff1c;border-radius:7px;padding:7px 10px;font-size:11px;pointer-events:none}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:15px;display:flex;flex-direction:column;gap:16px}
+.section{display:flex;flex-direction:column;gap:9px}
+.section-title{font-size:11px;font-weight:750;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.button-row{display:flex;gap:7px}.button-row>*{flex:1}
+label{display:flex;flex-direction:column;gap:4px;color:#b8c0ca;font-size:12px}
+input{width:100%;min-width:0;background:#171a1f;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:8px 9px;outline:none}
+input:focus{border-color:var(--accent)}
+.field-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.field-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hint{font-size:11px;color:var(--muted)}
+hr{width:100%;border:0;border-top:1px solid var(--line);margin:0}
+#object-list{display:flex;flex-direction:column;gap:5px;max-height:180px;overflow:auto}
+.object-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 9px;background:transparent}
+.object-item.active{background:#3a3028;border-color:#98653e}
+.swatch{width:10px;height:10px;border-radius:3px;background:#bd8757;flex:none}
+.object-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.empty{color:var(--muted);font-size:12px;padding:5px 0}
+#selected-panel{display:flex;flex-direction:column;gap:9px}
+#selection-empty{color:var(--muted);font-size:12px}
+#delete-btn{width:100%}
+@media(max-width:720px){
+ #app{grid-template-rows:48px 1fr}
+ header{padding:0 11px}.header-note{display:none}
+ #workspace{grid-template-columns:minmax(0,1fr) 220px}
+ aside{padding:11px;gap:13px}
+ .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #viewport-help{max-width:calc(100% - 24px);font-size:10px}
+}
+@media(max-width:520px){
+ #workspace{grid-template-columns:minmax(0,1fr)}
+ aside{position:absolute;right:8px;top:56px;bottom:8px;width:min(245px,78vw);max-height:calc(100% - 64px);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0008;z-index:3}
+ #viewport-help{bottom:10px;left:8px;right:8px;width:max-content;max-width:calc(100% - 16px)}
+ #status{bottom:49px;right:8px}
+}
+</style>
 </head>
 <body>
-  <h1>Workshop 3D</h1>
-  <p>Your workshop is under construction.</p>
+<div id="app">
+<header><div class="brand">WORKSHOP <span>3D</span></div><div class="header-note">A simple space to plan things you build.</div></header>
+<main id="workspace">
+<div id="viewport-wrap"><canvas id="viewport" aria-label="3D modeling workspace"></canvas><div id="viewport-help">Drag to orbit · Two-finger drag to pan · Pinch or scroll to zoom · Tap an object to select</div><div id="status">Ready</div></div>
+<aside>
+ <section class="section">
+  <div class="section-title">Create</div>
+  <button class="primary" id="add-box">＋ Add a box</button>
+  <button id="add-2x4">＋ Add 2×4 lumber · 8 ft</button>
+  <div class="hint">Boxes are a starting point for boards, panels, furniture, and structures.</div>
+ </section>
+ <hr>
+ <section class="section">
+  <div class="section-title">Objects</div>
+  <div id="object-list"><div class="empty">No objects yet. Add a box to begin.</div></div>
+ </section>
+ <hr>
+ <section class="section">
+  <div class="section-title">Dimensions · inches</div>
+  <div class="field-grid">
+   <label>Width (X)<input id="dim-x" value="12" inputmode="decimal"></label>
+   <label>Depth (Z)<input id="dim-z" value="12" inputmode="decimal"></label>
+   <label>Height (Y)<input id="dim-y" value="12" inputmode="decimal"></label>
+  </div>
+  <button id="apply-dimensions" disabled>Apply dimensions</button>
+  <div class="hint">Try 3 1/2, 1/2, or 5/16. Decimal inches work too.</div>
+ </section>
+ <hr>
+ <section class="section">
+  <div class="section-title">Position · inches</div>
+  <div class="field-grid">
+   <label>X<input id="pos-x" value="0" inputmode="decimal"></label>
+   <label>Y<input id="pos-y" value="0" inputmode="decimal"></label>
+   <label>Z<input id="pos-z" value="0" inputmode="decimal"></label>
+  </div>
+  <button id="apply-position" disabled>Apply position</button>
+ </section>
+ <hr>
+ <section class="section">
+  <div class="section-title">Selection</div>
+  <div id="selection-empty">Select an object in the workspace or object list to edit it.</div>
+  <div id="selected-panel" hidden>
+   <label>Object name<input id="object-name" value=""></label>
+   <button id="rename-object">Rename object</button>
+   <button id="delete-btn" class="danger">Delete selected object</button>
+  </div>
+ </section>
+</aside>
+</main>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js';
+
+const canvas=document.querySelector('#viewport');
+const wrap=document.querySelector('#viewport-wrap');
+const statusEl=document.querySelector('#status');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x252a32);
+scene.fog=new THREE.Fog(0x252a32,420,1050);
+const camera=new THREE.PerspectiveCamera(45,1,0.1,2500);
+camera.position.set(180,145,190);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.07;controls.target.set(0,24,0);controls.maxPolarAngle=Math.PI*.495;controls.minDistance=12;controls.maxDistance=1200;
+scene.add(new THREE.HemisphereLight(0xe5edff,0x55505a,2.0));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-120,220,140);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),new THREE.MeshStandardMaterial({color:0x30353d,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(240,48,0x747d89,0x4a515c);grid.position.y=0;scene.add(grid);
+const axes=new THREE.AxesHelper(28);axes.position.set(0,.08,0);scene.add(axes);
+const objects=[];let selected=null;let nextId=1;
+const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
+const defaultMaterial=()=>new THREE.MeshStandardMaterial({color:0xb98253,roughness:.78,metalness:0});
+const selectedMaterialColor=0xe2a56b;
+const outlineMaterial=new THREE.LineBasicMaterial({color:0xffd09c,transparent:true,opacity:.95});
+function setStatus(s){statusEl.textContent=s}
+function parseLength(raw){
+ const s=String(raw??'').trim().toLowerCase().replace(/ inches?| inch| in\b/g,'').trim();
+ if(!s)return NaN;
+ const feetMatch=s.match(/^(-?\d+(?:\.\d+)?)\s*(?:'|ft\b)/);
+ if(feetMatch){
+  const feet=Number(feetMatch[1]);let rest=s.slice(feetMatch[0].length).trim().replace(/^,\s*/,'').replace(/^[+-]/,'').replace(/["']/g,'').trim();
+  if(!rest)return feet*12;
+  const inch=parseFraction(rest);return Number.isFinite(inch)?feet*12+Math.sign(feet||1)*inch:NaN;
+ }
+ return parseFraction(s.replace(/["']/g,'').trim());
+}
+function parseFraction(s){
+ if(/^[-+]?\d*\s*\d+\s*\/\s*\d+$/.test(s)){
+  const m=s.match(/^([+-]?\d*)\s*(\d+)\s*\/\s*(\d+)$/);if(!m)return NaN;
+  const whole=m[1]===''||m[1]==='+'||m[1]==='-'?0:Number(m[1]);const sign=String(m[1]).startsWith('-')?-1:1;
+  return whole+sign*(Number(m[2])/Number(m[3]));
+ }
+ if(/^[-+]?\d+\s+\d+\s*\/\s*\d+$/.test(s)){
+  const m=s.match(/^(-?\d+)\s+(\d+)\s*\/\s*(\d+)$/);return Number(m[1])+Math.sign(Number(m[1])||1)*Number(m[2])/Number(m[3]);
+ }
+ if(/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(s))return Number(s);
+ return NaN;
+}
+function formatInches(n){
+ const sign=n<0?'-':'';let v=Math.round(Math.abs(n)*16);const whole=Math.floor(v/16),rem=v%16;
+ const gcd=(a,b)=>b?gcd(b,a%b):a;
+ if(!rem)return sign+whole;
+ const d=gcd(rem,16);return sign+(whole?whole+' ':'')+(rem/d)+'/'+(16/d);
+}
+function addObject({name='Box',w=12,d=12,h=12,x=0,y=0,z=0,color=0xb98253}={}){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.8}));
+ mesh.position.set(x,y+h/2,z);mesh.castShadow=true;mesh.receiveShadow=true;
+ mesh.userData={id:nextId++,name,baseColor:color,width:w,depth:d,height:h};
+ scene.add(mesh);objects.push(mesh);selectObject(mesh);renderObjectList();setStatus(name+' added');return mesh;
+}
+function removeOutline(){if(selected?.userData.outline){selected.remove(selected.userData.outline);selected.userData.outline.geometry.dispose();delete selected.userData.outline;}}
+function addOutline(mesh){const edges=new THREE.EdgesGeometry(mesh.geometry);const lines=new THREE.LineSegments(edges,outlineMaterial);lines.userData.isOutline=true;mesh.add(lines);mesh.userData.outline=lines;}
+function selectObject(mesh){
+ if(selected===mesh)return;
+ if(selected){removeOutline();selected.material.color.setHex(selected.userData.baseColor);}
+ selected=mesh;
+ if(selected){selected.material.color.setHex(selectedMaterialColor);addOutline(selected);}
+ updateInspector();renderObjectList();setStatus(selected?'Selected: '+selected.userData.name:'Nothing selected');
+}
+function renderObjectList(){
+ const list=document.querySelector('#object-list');list.innerHTML='';
+ if(!objects.length){list.innerHTML='<div class="empty">No objects yet. Add a box to begin.</div>';return;}
+ for(const mesh of objects){
+  const b=document.createElement('button');b.className='object-item'+(mesh===selected?' active':'');
+  const sw=document.createElement('span');sw.className='swatch';
+  const nm=document.createElement('span');nm.className='object-name';nm.textContent=mesh.userData.name;
+  b.append(sw,nm);b.addEventListener('click',()=>selectObject(mesh));list.append(b);
+ }
+}
+function updateInspector(){
+ const has=!!selected;
+ document.querySelector('#selection-empty').hidden=has;
+ document.querySelector('#selected-panel').hidden=!has;
+ for(const id of ['dim-x','dim-z','dim-y','pos-x','pos-y','pos-z','apply-dimensions','apply-position'])document.getElementById(id).disabled=!has;
+ if(!has)return;
+ const u=selected.userData;
+ document.querySelector('#dim-x').value=formatInches(u.width);
+ document.querySelector('#dim-z').value=formatInches(u.depth);
+ document.querySelector('#dim-y').value=formatInches(u.height);
+ document.querySelector('#pos-x').value=formatInches(selected.position.x);
+ document.querySelector('#pos-y').value=formatInches(selected.position.y-u.height/2);
+ document.querySelector('#pos-z').value=formatInches(selected.position.z);
+ document.querySelector('#object-name').value=u.name;
+}
+function applyDimensions(){
+ if(!selected)return;
+ const w=parseLength(document.querySelector('#dim-x').value),d=parseLength(document.querySelector('#dim-z').value),h=parseLength(document.querySelector('#dim-y').value);
+ if(![w,d,h].every(v=>Number.isFinite(v)&&v>0&&v<=1200)){setStatus('Enter positive dimensions up to 1,200 inches.');return;}
+ const old=selected.geometry;selected.geometry=new THREE.BoxGeometry(w,h,d);old.dispose();
+ selected.userData.width=w;selected.userData.depth=d;selected.userData.height=h;selected.position.y=parseLength(document.querySelector('#pos-y').value)+h/2;
+ removeOutline();addOutline(selected);updateInspector();setStatus('Dimensions updated');
+}
+function applyPosition(){
+ if(!selected)return;
+ const x=parseLength(document.querySelector('#pos-x').value),y=parseLength(document.querySelector('#pos-y').value),z=parseLength(document.querySelector('#pos-z').value);
+ if(![x,y,z].every(Number.isFinite)){setStatus('Check the position measurements.');return;}
+ selected.position.set(x,y+selected.userData.height/2,z);updateInspector();setStatus('Position updated');
+}
+function deleteSelected(){
+ if(!selected)return;const gone=selected;removeOutline();scene.remove(gone);gone.geometry.dispose();gone.material.dispose();objects.splice(objects.indexOf(gone),1);selected=null;updateInspector();renderObjectList();setStatus('Object deleted');
+}
+document.querySelector('#add-box').addEventListener('click',()=>addObject({name:'Box '+nextId,x:objects.length?objects.length*18:0}));
+document.querySelector('#add-2x4').addEventListener('click',()=>addObject({name:'2×4 × 8 ft',w:3.5,d:1.5,h:96,x:objects.length?objects.length*8:0,color:0xc49362}));
+document.querySelector('#apply-dimensions').addEventListener('click',applyDimensions);
+document.querySelector('#apply-position').addEventListener('click',applyPosition);
+document.querySelector('#delete-btn').addEventListener('click',deleteSelected);
+document.querySelector('#rename-object').addEventListener('click',()=>{if(!selected)return;const n=document.querySelector('#object-name').value.trim();if(n){selected.userData.name=n;renderObjectList();setStatus('Object renamed')}});
+window.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&selected&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){deleteSelected()}});
+let down=null;
+canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointerup',e=>{
+ if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(moved>5)return;
+ const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(objects,false);selectObject(hits.length?hits[0].object:null);
+});
+function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+const ro=new ResizeObserver(resize);ro.observe(wrap);resize();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+renderObjectList();updateInspector();
+</script>
 </body>
 </html>
