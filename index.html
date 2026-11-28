@@ -139,7 +139,7 @@ function addLayoutMark(distance){
 }
 function syncDimensionFields(){if(!selected)return;const d=selected.mesh.userData.dims;editLen.value=fmt(d.x);editThick.value=fmt(d.y);editWidth.value=fmt(d.z);const densities=[25,33,35,23,44,35,42];const ix=densities.indexOf(selected.density);editSpecies.selectedIndex=ix>=0?ix:0}
 function boxesOverlap(a,b,epsilon=.02){return a.min.x<b.max.x-epsilon&&a.max.x>b.min.x+epsilon&&a.min.y<b.max.y-epsilon&&a.max.y>b.min.y+epsilon&&a.min.z<b.max.z-epsilon&&a.max.z>b.min.z+epsilon}
-function collidesAt(position){if(!selected)return false;const old=selected.mesh.position.clone();selected.mesh.position.copy(position);const candidate=new THREE.Box3().setFromObject(selected.mesh);selected.mesh.position.copy(old);return items.some(other=>other!==selected&&boxesOverlap(candidate,new THREE.Box3().setFromObject(other.mesh)))}
+function collidesAt(position){if(!selected)return false;const old=selected.mesh.position.clone();selected.mesh.position.copy(position);const candidate=new THREE.Box3().setFromObject(selected.mesh);selected.mesh.position.copy(old);return items.some(other=>other!==selected&&boxesOverlap(candidate,new THREE.Box3().setFromObject(other.mesh)))}function belowGroundAt(position){if(!selected)return false;const old=selected.mesh.position.clone();selected.mesh.position.copy(position);const bounds=new THREE.Box3().setFromObject(selected.mesh);selected.mesh.position.copy(old);return bounds.min.y<-.001}
 function constrainSelectedMovement(){if(!selected||!lastSafePosition)return;const desired=selected.mesh.position.clone(),safe=lastSafePosition.clone();for(const axis of ['x','y','z']){selected.mesh.position.copy(safe);selected.mesh.position[axis]=desired[axis];if(collidesAt(selected.mesh.position))selected.mesh.position[axis]=safe[axis];else safe[axis]=desired[axis]}selected.mesh.position.copy(safe);const bounds=new THREE.Box3().setFromObject(selected.mesh);if(bounds.min.y<0)selected.mesh.position.y+=-bounds.min.y}
 function snapSelected(){
  if(!selected)return;
@@ -176,7 +176,7 @@ function snapSelected(){
     const sourcePoint=mesh.localToWorld(localAnchor.clone()),delta=targetPoint.clone().sub(sourcePoint),distance=delta.length();
     if(distance<.01||distance>threshold)continue;
     const candidate=mesh.position.clone().add(delta);
-    if(collidesAt(candidate))continue;
+    if(collidesAt(candidate)||belowGroundAt(candidate))continue;
     if(!pointBest||distance<pointBest.distance)pointBest={candidate,targetPoint,distance,label:ref.label,board:other.nominal||'board'};
    }
   }
@@ -200,7 +200,7 @@ function snapSelected(){
     const delta=target[targetFace][axis]-moving[movingFace][axis];
     if(Math.abs(delta)<.01||Math.abs(delta)>threshold)continue;
     const candidate=mesh.position.clone();candidate[axis]+=delta;
-    if(collidesAt(candidate))continue;
+    if(collidesAt(candidate)||belowGroundAt(candidate))continue;
     if(!best||Math.abs(delta)<Math.abs(best.delta))best={candidate,delta};
    }
   }
