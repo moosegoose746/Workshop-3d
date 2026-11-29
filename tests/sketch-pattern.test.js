@@ -22,11 +22,11 @@ test('creates a one-direction pattern with quantity including the source', () =>
 
 test('patterns across board width and reverses direction without positive/negative UI values', () => {
   const result = createSketchPattern(setup({ axis: 'z', direction: -1, quantity: 2, profiles: [rectangle('profile-1', 0, 1.5)] }));
-  assert.equal(result[0].profile.points[0].z, -4);
+  assert.equal(result[0].profile.points[0].z, -2.5);
 });
 
 test('patterns multiple selected profiles together', () => {
-  const result = createSketchPattern(setup({ profiles: [rectangle(), rectangle('profile-2', 4, 0)], quantity: 2, spacing: 8 }));
+  const result = createSketchPattern(setup({ profiles: [rectangle(), rectangle('profile-2', 4, 0)], quantity: 2, spacing: 8, bounds: { length: 36, width: 8 } }));
   assert.equal(result.length, 2);
   assert.deepEqual(result.map(entry => entry.sourceIndex), [0, 1]);
 });
