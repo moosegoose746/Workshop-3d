@@ -267,9 +267,9 @@ export function createProjectStore({
 
   function redo() {
     if (!canRedo()) return false;
+    const updatedAt = timestamp();
     undoStack.push(clone(current));
     if (undoStack.length > historyLimit) undoStack.shift();
-    const updatedAt = timestamp();
     current = redoStack.pop();
     current.metadata.updatedAt = updatedAt;
     notify('history:redo');
