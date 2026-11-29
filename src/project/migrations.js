@@ -90,8 +90,13 @@ export function migrateV1ToV2(source, { idFactory, now = () => new Date().toISOS
             z: Number(point.z)
           }))
         })),
-        sketchProfiles: [],
-        features: []
+        sketchProfiles: (Array.isArray(legacy.sketchProfiles) ? legacy.sketchProfiles : []).map(profile => ({
+          id: profile.id,
+          type: profile.type,
+          ...(profile.faceSign === undefined ? {} : { faceSign: profile.faceSign }),
+          points: profile.points.map(point => ({ x: Number(point.x), z: Number(point.z) }))
+        })),
+        features: structuredClone(Array.isArray(legacy.features) ? legacy.features : [])
       },
       layout: {
         marks,
@@ -158,6 +163,24 @@ function validateV1Component(component, index) {
     cut.points.some(point => !isRecord(point) || !finiteNumber(point.x) || !finiteNumber(point.z)) ||
     cut.points.length < (cut.type === 'circle' ? 2 : 3))) {
     throw new Error(`Version 1 component ${index + 1} has invalid sketch cuts.`);
+  }
+  const profiles = component.sketchProfiles ?? [];
+  if (!Array.isArray(profiles) || profiles.some(profile =>
+    !isRecord(profile) || typeof profile.id !== 'string' || !profile.id ||
+    !['circle', 'polygon'].includes(profile.type) ||
+    (profile.faceSign !== undefined && ![-1, 1].includes(profile.faceSign)) ||
+    !Array.isArray(profile.points) || profile.points.length < (profile.type === 'circle' ? 2 : 3) ||
+    profile.points.some(point => !isRecord(point) || !finiteNumber(point.x) || !finiteNumber(point.z)))) {
+    throw new Error(`Version 1 component ${index + 1} has invalid sketch profiles.`);
+  }
+  const features = component.features ?? [];
+  if (!Array.isArray(features) || features.some(feature =>
+    !isRecord(feature) || typeof feature.id !== 'string' || !feature.id ||
+    !['cut', 'join'].includes(feature.operation) || !['distance', 'through-all'].includes(feature.extent) ||
+    ![-1, 1].includes(feature.direction) || !Array.isArray(feature.profileIds) || !feature.profileIds.length ||
+    feature.profileIds.some(id => !profiles.some(profile => profile.id === id)) ||
+    (feature.extent === 'distance' && (!finiteNumber(feature.distance) || Number(feature.distance) <= 0)))) {
+    throw new Error(`Version 1 component ${index + 1} has invalid Push/Pull features.`);
   }
   const marks = component.layoutMarks ?? [];
   if (!Array.isArray(marks) || marks.some(mark =>
