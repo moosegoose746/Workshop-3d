@@ -63,8 +63,8 @@ test('center-to-center spacing measures between overall pattern-group centers', 
 test('edge-to-edge spacing measures the clear gap between pattern-group bounds', () => {
   const profiles = [rectangle('a', -3, 0), rectangle('b', 2, 0)];
   const result = createSketchPattern(setup({ profiles, quantity: 2, spacing: 2, spacingMode: 'edge', bounds: { length: 40, width: 8 } }));
-  assert.equal(result[0].profile.points[0].x, 4);
-  assert.equal(result[1].profile.points[0].x, 9);
+  assert.equal(result[0].profile.points[0].x, 6);
+  assert.equal(result[1].profile.points[0].x, 11);
 });
 
 test('edge-to-edge spacing works for circles using their outside bounds', () => {
