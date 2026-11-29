@@ -181,3 +181,17 @@ No joint, constraint, machining dependency, or assembly semantics are introduced
 ## Open implementation detail
 
 The existing v1 loader is permissive about sketch-cut point validation and extra properties on layout-mark objects. The v2 parser should validate required shape and numeric fields while retaining layout-mark extensions. Any stricter validation must be covered by tests and must not silently discard data. The migration implementation will be written only after the tests specify these cases.
+
+## Initial implementation status
+
+The first standalone implementation now exists in:
+
+- `src/project/project-model.js` — v2 project creation, structural validation, serialization, and parsing.
+- `src/project/migrations.js` — pure v1-to-v2 migration with injected ID and timestamp providers.
+- `tests/project-model.test.js` — v2 model, round-trip, validation, and migration tests.
+
+The modules do not import Three.js and are not yet connected to `index.html`. This is intentional: the project model and migration are being validated independently before any renderer or tool integration.
+
+Current automated result: 14 tests passed, 0 failed in GitHub Actions. The test suite covers the two v1 fixtures, the existing v1 serializer/loader contract, v2 creation and round-trip, references and unique IDs, source immutability, legacy group conversion, material independence, cuts/transforms/layout preservation, extension preservation, malformed input rejection, and injected ID generation.
+
+This is an initial implementation contract. Browser integration, real-world project files, and broader malformed-file compatibility still require separate testing.
