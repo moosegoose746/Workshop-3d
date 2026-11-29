@@ -73,8 +73,12 @@ export function syncLegacyItemsToProject(
       const throughCuts = (item.sketchCuts || []).map(cut => ({
         type: cut.type, points: (cut.points || []).map(point => ({ x: point.x, z: point.z }))
       }));
-      const sketchProfiles = structuredClone(item.sketchProfiles || []);
-      const features = structuredClone(item.features || []);
+      const sketchProfiles = item.sketchProfiles === undefined
+        ? structuredClone(component.geometry.sketchProfiles || [])
+        : structuredClone(item.sketchProfiles);
+      const features = item.features === undefined
+        ? structuredClone(component.geometry.features || [])
+        : structuredClone(item.features);
       const normalizedMarks = normalizeLayoutMarks(item, idFactory);
       const layoutMarks = normalizedMarks.records;
       markUpdates.push([item, normalizedMarks.legacy]);
