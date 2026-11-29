@@ -74,6 +74,7 @@
 <aside class="right"><h2>Project summary</h2><div class="stat"><small>Estimated total weight</small><div class="value" id="weight">0.0 lb</div><small id="weightNote">0 components</small></div><div class="stat"><small>Total volume</small><div class="value" id="volume">0.00 ft³</div></div><h3>Components</h3><div class="group-panel"><strong>Organize components</strong><div class="row"><button id="groupSelected" class="primary" disabled>Group selected</button><button id="ungroupSelected" disabled>Ungroup</button></div><button id="duplicateGroup" disabled style="width:100%;margin-top:7px">Duplicate group</button><div class="hint" id="groupStatus">Select multiple components, then choose Group selected.</div></div><div id="parts"><div class="empty">No components yet. Add a board to get started.</div></div><div class="divider"></div><div class="hint">Select a component in the list or tap it in the 3D view. Weight estimates are approximate and depend on moisture content and material grade.</div></aside></div></div>
 <script type="module">
 import * as THREE from 'three';import { Brush, Evaluator, SUBTRACTION, ADDITION } from 'three-bvh-csg';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {TransformControls} from 'three/addons/controls/TransformControls.js';
+import {Line2} from 'three/addons/lines/Line2.js';import {LineGeometry} from 'three/addons/lines/LineGeometry.js';import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import { createProject, createIdFactory } from './src/project/project-model.js';
 import { createProjectStore } from './src/project/project-store.js';
 import { createBoardRecords, projectComponentToLegacyItem } from './src/app/project-adapter.js';
@@ -112,9 +113,13 @@ document.getElementById('ungroupSelected').onclick=()=>{const ids=new Set([...se
 function refreshBoardEdges(mesh){
  const previous=mesh.userData.edgeOverlay;
  if(previous){mesh.remove(previous);previous.geometry.dispose();previous.material.dispose();}
- const geometry=new THREE.EdgesGeometry(mesh.geometry,20);
- const material=new THREE.LineBasicMaterial({color:0x11151a,transparent:true,opacity:.88,depthTest:true,depthWrite:false});
- const edges=new THREE.LineSegments(geometry,material);
+ const edgeGeometry=new THREE.EdgesGeometry(mesh.geometry,20);
+ const positions=edgeGeometry.getAttribute('position').array;
+ if(!positions.length){edgeGeometry.dispose();mesh.userData.edgeOverlay=null;return}
+ const geometry=new LineGeometry();geometry.setPositions(Array.from(positions));edgeGeometry.dispose();
+ const rect=renderer.domElement.getBoundingClientRect();
+ const material=new LineMaterial({color:0x11151a,linewidth:2.75,transparent:true,opacity:.94,depthTest:true,depthWrite:false,resolution:new THREE.Vector2(Math.max(1,rect.width),Math.max(1,rect.height))});
+ const edges=new Line2(geometry,material);
  edges.name='board-edge-overlay';edges.renderOrder=2;edges.raycast=()=>{};
  mesh.add(edges);mesh.userData.edgeOverlay=edges;
 }
@@ -365,7 +370,7 @@ function snapSelected(){
 }
 function updateSummary(){let vol=0,weight=0;for(const it of items){const cuts=it.cuts||{left:0,right:0},endRemoved=it.thick*.5*it.width*it.width*(Math.tan(THREE.MathUtils.degToRad(Number(cuts.left)||0))+Math.tan(THREE.MathUtils.degToRad(Number(cuts.right)||0)));let sketchArea=0;for(const cut of it.sketchCuts||[]){const p=cut.points||[];if(cut.type==='circle'&&p.length>1)sketchArea+=Math.PI*Math.hypot(p[1].x-p[0].x,p[1].z-p[0].z)**2;else if(p.length>=3){let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i].x*q.z-q.x*p[i].z}sketchArea+=Math.abs(a)/2}}const removed=endRemoved+sketchArea*it.thick,v=Math.max(0,it.thick*it.width*it.len-removed)/1728;it.weight=v*it.density;vol+=v;weight+=it.weight}document.getElementById('weight').textContent=weight.toFixed(1)+' lb';document.getElementById('volume').textContent=vol.toFixed(2)+' ft³';document.getElementById('weightNote').textContent=items.length+' component'+(items.length===1?'':'s')+' · approximate';renderParts();if(typeof updateProjectStatus==='function')updateProjectStatus()}
 function frameAll(){if(!items.length){controls.target.set(0,0,0);camera.position.set(110,95,125);return}const box=new THREE.Box3();items.forEach(it=>box.expandByObject(it.mesh));const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z,25);controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(max*1.5,max*1.2,max*1.7));camera.lookAt(center)}
-function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(viewport);resize();
+function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);scene.traverse(object=>{if(object.material?.isLineMaterial)object.material.resolution.set(w,h)})}new ResizeObserver(resize).observe(viewport);resize();
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function pointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera)}
 function clearAlignmentGuides(){while(alignmentGuides.children.length){const o=alignmentGuides.children.pop();if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()}}
