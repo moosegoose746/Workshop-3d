@@ -1,6 +1,6 @@
 # Workshop 3D Project Format v2 — Design
 
-Status: proposed implementation contract for Milestone 1. The v1 application remains unchanged until the model and migration are independently tested.
+Status: initial v2 implementation contract. The v1 application remains the compatibility interface while v2 integration proceeds incrementally.
 
 ## Design principles
 
@@ -190,9 +190,9 @@ The first standalone implementation now exists in:
 - `src/project/migrations.js` — pure v1-to-v2 migration with injected ID and timestamp providers.
 - `tests/project-model.test.js` — v2 model, round-trip, validation, and migration tests.
 
-The modules do not import Three.js and are not yet connected to `index.html`. This is intentional: the project model and migration are being validated independently before any renderer or tool integration.
+The project model and migration remain independent of Three.js. Phase 1 now connects the store to `index.html` through `src/app/project-adapter.js`: newly added boards are recorded as v2 component/material records, then translated into the existing renderer's item shape.
 
-Current automated result: 14 tests passed, 0 failed in GitHub Actions. The test suite covers the two v1 fixtures, the existing v1 serializer/loader contract, v2 creation and round-trip, references and unique IDs, source immutability, legacy group conversion, material independence, cuts/transforms/layout preservation, extension preservation, malformed input rejection, and injected ID generation.
+Current automated result: the complete project-data test workflow passes in GitHub Actions, including the store and renderer-adapter tests. The test suite covers the two v1 fixtures, the existing v1 serializer/loader contract, v2 creation and round-trip, references and unique IDs, source immutability, legacy group conversion, material independence, cuts/transforms/layout preservation, extension preservation, malformed input rejection, and injected ID generation.
 
 This is an initial implementation contract. Browser integration, real-world project files, and broader malformed-file compatibility still require separate testing.
 
@@ -210,4 +210,4 @@ This is an initial implementation contract. Browser integration, real-world proj
 
 Every committed operation validates the resulting project before replacing the current state. Failed operations leave the current project and history unchanged. New edits clear the redo stack. Undo and redo update the project's `updatedAt` timestamp. Removing a material still referenced by a component is rejected. Deleting the last member of a group removes that now-empty group; deleting a parent group leaves its child groups in place and reparents them to the root.
 
-The store is not yet connected to the browser application. The next integration step will adapt existing UI operations to call this store, then render Three.js meshes from the resulting project state. Until that work is complete, the existing v1 application remains the active interface.
+Phase 1 connection: the application initializes a v2 store, and the add-board operation creates a component and its independent material in one transaction. `src/app/project-adapter.js` converts that record into the legacy item shape consumed by the current Three.js renderer. This is a deliberately narrow bridge, not a completed migration: subsequent edits to dimensions, transforms, cuts, materials, groups, and deletion still operate on legacy item/mesh state; v1 file loading/saving and JSON snapshot undo/redo also remain in place. Those paths must be synchronized before the v2 store can become the sole source of truth.
