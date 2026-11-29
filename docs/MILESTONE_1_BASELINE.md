@@ -77,6 +77,19 @@ These fixtures are representative test inputs based on the inspected v1 serializ
 
 At the baseline commit, the repository contains `index.html` and the three approved documents in `docs/`. There is no `package.json` or existing automated test harness.
 
+## Automated baseline checks
+
+A lightweight Node.js test harness has been added using the built-in `node:test` runner; no third-party test dependencies are required.
+
+- `npm run check` checks test-file syntax.
+- `npm test` runs six baseline tests.
+- GitHub Actions runs both commands on pushes to the working branch and pull requests targeting `main`.
+- Current CI result: 6 tests passed, 0 failed.
+
+The tests validate fixture envelopes and representative v1 values, cover mixed layout-mark forms and layout-face variants, and check that the existing inline serializer and loader still contain the captured v1 persistence contract and validation gates.
+
+These are baseline/contract tests, not full browser integration tests. They do not execute Three.js modeling tools or prove that projects can be opened and edited in a real browser.
+
 ## Scope and status
 
-This document records inspection findings only. It does not change the application implementation or v1 behavior. The next work is to establish test tooling and tests against these fixtures before introducing the v2 model.
+This document records inspection findings and the non-invasive test harness. The application implementation and v1 behavior remain unchanged. The next work is to use this captured contract to design and test the v2 project model and migration before integrating them into the browser application.
