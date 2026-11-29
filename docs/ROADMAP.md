@@ -97,6 +97,8 @@ Goals:
 - Establish a robust board and panel representation.
 - Store machining as structured operations.
 - Support through-cuts, partial-depth pockets, offsets, and relevant face operations.
+- Establish topology-aware edge selection so model edges can be highlighted and selected as editable entities, rather than only displayed as render overlays.
+- Evaluate and integrate a suitable solid-modeling kernel for reliable edge chamfers and fillets; preserve these as editable project features.
 - Ensure geometry regenerates when dimensions or machining parameters change.
 - Add initial joinery: dado, rabbet, miter, and half-lap.
 
