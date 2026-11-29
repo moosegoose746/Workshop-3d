@@ -218,7 +218,7 @@ function drawAlignmentGuide(axis,value,targetBox,movingBox){
 function snapToProjectedAlignment(){
  if(!selected||transformMode!=="translate")return;
  clearAlignmentGuides();
- const mesh=selected.mesh,threshold=.55;
+ const mesh=selected.mesh,threshold=1;
  mesh.updateMatrixWorld(true);
  let movingBox=new THREE.Box3().setFromObject(mesh),changed=false;
  const axes=['x','y','z'];
