@@ -44,7 +44,9 @@ export function createBoardRecords({
     materialId,
     geometry: {
       endCuts: { left: 0, right: 0 },
-      throughCuts: []
+      throughCuts: [],
+      sketchProfiles: [],
+      features: []
     },
     layout: {
       marks: [],
@@ -86,6 +88,8 @@ export function projectComponentToLegacyItem(component, material) {
       type: cut.type,
       points: cut.points.map(point => ({ x: point.x, z: point.z }))
     })),
+    sketchProfiles: structuredClone(component.geometry?.sketchProfiles || []),
+    features: structuredClone(component.geometry?.features || []),
     position: [...component.transform.position],
     quaternion: [...component.transform.quaternion],
     layoutMarks: (layout.marks || []).map(mark => ({
