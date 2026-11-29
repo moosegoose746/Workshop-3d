@@ -1,0 +1,25 @@
+name: Project data tests
+
+on:
+  push:
+    branches:
+      - main
+      - milestone-1-foundation
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check test syntax
+        run: npm run check
+      - name: Run project data tests
+        run: npm test
