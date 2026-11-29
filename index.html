@@ -59,7 +59,7 @@
 </div></details>
 <details class="tool-section"><summary>Assembly</summary><div class="section-body">
 <button id="duplicate">Duplicate selected</button>
-<div class="hint">Drag boards near another board to align projected edges, centers, or faces. Cyan guide lines appear when snapping. Use Join boards only when you want to connect two selected faces.</div><div class="field"><label for="attachPosition">Position along target board</label><select id="attachPosition"><option value="center">Center</option><option value="quarter">One-quarter</option><option value="threeQuarter">Three-quarters</option><option value="nearEnd">Near end</option><option value="farEnd">Far end</option></select></div><button id="attachMode" class="primary">Join boards</button><div class="hint" id="attachStatus" aria-live="polite">Select the board to move, choose Join Boards, then click its end or side. Next, click the face or end of the stationary board.</div><div class="row" id="attachActions" hidden><button id="attachConfirm" class="primary">Confirm placement</button><button id="attachCancel">Cancel</button></div><div class="hint" id="snapStatus" aria-live="polite">Drag boards near another board's projected edges or centerlines to snap them into alignment. Dashed cyan guides show the alignment.</div>
+<div class="hint">Drag boards near another board to align projected edges, centers, or faces. Cyan guide lines appear when snapping. Use Join boards only when you want to connect two selected faces.</div><div class="field"><label for="attachPosition">Position along target board</label><select id="attachPosition"><option value="center">Center</option><option value="quarter">One-quarter</option><option value="threeQuarter">Three-quarters</option><option value="nearEnd">Near end</option><option value="farEnd">Far end</option></select></div><button id="attachMode" class="primary">Join boards</button><div class="hint" id="attachStatus" aria-live="polite">Select the board to move, choose Join Boards, then click its end or side. Next, click the face or end of the stationary board.</div><div class="row" id="attachActions" hidden><button id="attachConfirm" class="primary">Confirm placement</button><button id="attachCancel">Cancel</button></div><button id="snapToggle" type="button">Snapping: On</button><div class="hint" id="snapStatus" aria-live="polite">Drag boards near another board's projected edges or centerlines. Cyan = center alignment, green = edge alignment, amber = mixed alignment. Snap range: 1 inch.</div>
 </div></details>
 <details class="tool-section"><summary>Drawing Tools</summary><div class="section-body">
 <div class="row"><button id="frame">Frame all</button><button id="gridToggle">Hide grid</button></div>
@@ -77,6 +77,7 @@ const camera=new THREE.PerspectiveCamera(45,1,.1,10000);camera.position.set(110,
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.prepend(renderer.domElement);let dimensionsVisible=true,dimensionItem=null;
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enableZoom=true;controls.zoomSpeed=1.2;controls.minDistance=8;controls.maxDistance=2500;
 const transform=new TransformControls(camera,renderer.domElement);transform.setMode("translate");transform.rotationSnap=THREE.MathUtils.degToRad(15);scene.add(transform.getHelper());function hidePlaneHandles(control){control.getHelper().traverse(obj=>{if(["XY","YZ","XZ"].includes(obj.name)){obj.visible=false;if(obj.material){for(const m of Array.isArray(obj.material)?obj.material:[obj.material])m.visible=false;}}});}hidePlaneHandles(transform);let transformMode="translate",lastSnapPosition=null,lastSafePosition=null;const alignmentGuides=new THREE.Group();alignmentGuides.name='alignment-guides';scene.add(alignmentGuides);transform.addEventListener("dragging-changed",e=>{controls.enabled=!e.value;if(e.value&&selected&&transformMode==="translate")lastSafePosition=selected.mesh.position.clone();if(!e.value){snapIndicator.visible=false;clearAlignmentGuides();}});transform.addEventListener("objectChange",()=>{if(selected){if(transformMode==="translate"){snapToProjectedAlignment();keepSelectedAboveGround();lastSafePosition=selected.mesh.position.clone();}else if(transformMode==="rotate"){keepSelectedAboveGround();}}syncFields()});
+const snapToggle=document.getElementById('snapToggle');snapToggle.onclick=()=>{alignmentSnappingEnabled=!alignmentSnappingEnabled;snapToggle.textContent='Snapping: '+(alignmentSnappingEnabled?'On':'Off');snapToggle.classList.toggle('primary',alignmentSnappingEnabled);clearAlignmentGuides();const st=document.getElementById('snapStatus');if(st)st.textContent=alignmentSnappingEnabled?'Snapping is on. Drag within 1 inch of an edge or centerline to align.':'Snapping is off. Drag boards freely.';};
 const summary=document.querySelector('aside.right'),summaryToggle=document.getElementById('summaryToggle');summaryToggle.onclick=()=>{const open=summary.classList.toggle('summary-open');summaryToggle.textContent=open?'Close summary':'Project summary'};
 scene.add(new THREE.HemisphereLight(0xffffff,0x59606a,2));const light=new THREE.DirectionalLight(0xffffff,2.1);light.position.set(80,130,90);scene.add(light);
 const grid=new THREE.GridHelper(240,48,0x59616b,0x303741);scene.add(grid);scene.add(new THREE.AxesHelper(25));
@@ -202,7 +203,8 @@ function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function pointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera)}
 function clearAlignmentGuides(){while(alignmentGuides.children.length){const o=alignmentGuides.children.pop();if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()}}
-function drawAlignmentGuide(axis,value,targetBox,movingBox){
+let alignmentSnappingEnabled=true;
+function drawAlignmentGuide(axis,value,targetBox,movingBox,movingKind,targetKind){
  const other=['x','y','z'].filter(k=>k!==axis),a=new THREE.Vector3(),b=new THREE.Vector3();
  a[axis]=b[axis]=value;
  a[other[0]]=targetBox.getCenter(new THREE.Vector3())[other[0]];
@@ -212,16 +214,19 @@ function drawAlignmentGuide(axis,value,targetBox,movingBox){
  const mid=a.clone().add(b).multiplyScalar(.5);mid[axis]=value;
  const extent=Math.max(targetBox.max[other[0]],movingBox.max[other[0]])-Math.min(targetBox.min[other[0]],movingBox.min[other[0]])+1;
  const p1=mid.clone(),p2=mid.clone();p1[other[0]]-=extent/2;p2[other[0]]+=extent/2;
- const geo=new THREE.BufferGeometry().setFromPoints([p1,p2]),mat=new THREE.LineDashedMaterial({color:0x42d9f5,dashSize:.22,gapSize:.12,transparent:true,opacity:.95,depthTest:false});
+ const color=movingKind==='center'&&targetKind==='center'?0x42d9f5:movingKind==='edge'&&targetKind==='edge'?0x75e6a5:0xffca68;
+ const geo=new THREE.BufferGeometry().setFromPoints([p1,p2]),mat=new THREE.LineDashedMaterial({color,dashSize:.28,gapSize:.12,transparent:true,opacity:1,depthTest:false});
  const line=new THREE.Line(geo,mat);line.computeLineDistances();line.renderOrder=1000;alignmentGuides.add(line);
 }
 function snapToProjectedAlignment(){
  if(!selected||transformMode!=="translate")return;
  clearAlignmentGuides();
+ const status=document.getElementById('snapStatus');
+ if(!alignmentSnappingEnabled){if(status)status.textContent='Snapping is off. Drag boards freely; turn snapping on when you want alignment guides.';return;}
  const mesh=selected.mesh,threshold=1;
  mesh.updateMatrixWorld(true);
  let movingBox=new THREE.Box3().setFromObject(mesh),changed=false;
- const axes=['x','y','z'];
+ const axes=['x','y','z'],matches=[];
  for(const axis of axes){
   let best=null;
   const movingValues=[{v:movingBox.min[axis],kind:'edge'},{v:(movingBox.min[axis]+movingBox.max[axis])/2,kind:'center'},{v:movingBox.max[axis],kind:'edge'}];
@@ -229,20 +234,22 @@ function snapToProjectedAlignment(){
    if(other===selected)continue;
    other.mesh.updateMatrixWorld(true);
    const targetBox=new THREE.Box3().setFromObject(other.mesh);
-   const targetValues=[targetBox.min[axis],(targetBox.min[axis]+targetBox.max[axis])/2,targetBox.max[axis]];
+   const targetValues=[{v:targetBox.min[axis],kind:'edge'},{v:(targetBox.min[axis]+targetBox.max[axis])/2,kind:'center'},{v:targetBox.max[axis],kind:'edge'}];
    for(const m of movingValues)for(const t of targetValues){
-    const delta=t-m.v,dist=Math.abs(delta);
-    if(dist<=threshold&&(!best||dist<best.dist))best={dist,delta,value:t,targetBox:targetBox.clone()};
+    const delta=t.v-m.v,dist=Math.abs(delta);
+    if(dist<=threshold&&(!best||dist<best.dist))best={dist,delta,value:t.v,targetBox:targetBox.clone(),movingKind:m.kind,targetKind:t.kind};
    }
   }
   if(best&&best.dist>.003){
    mesh.position[axis]+=best.delta;
    mesh.updateMatrixWorld(true);
    movingBox.setFromObject(mesh);
-   drawAlignmentGuide(axis,best.value,best.targetBox,movingBox);
+   drawAlignmentGuide(axis,best.value,best.targetBox,movingBox,best.movingKind,best.targetKind);
+   matches.push(axis.toUpperCase()+': '+best.movingKind+' to '+best.targetKind);
    changed=true;
   }
  }
+ if(status)status.textContent=matches.length?'Snapped '+matches.join(' · ')+'. Cyan = center, green = edge, amber = mixed.':'Move near another board to see alignment guides (1-inch snap range).';
  if(!changed)clearAlignmentGuides();
 }
 function faceCenterWorld(mesh,localNormal){mesh.updateMatrixWorld(true);const g=mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),n=localNormal.clone().normalize(),axis=['x','y','z'].reduce((best,k)=>Math.abs(n[k])>Math.abs(n[best])?k:best,'x');c[axis]=n[axis]>=0?b.max[axis]:b.min[axis];return mesh.localToWorld(c)}
