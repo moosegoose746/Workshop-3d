@@ -52,3 +52,28 @@ test('invalid pattern previews still return the out-of-bounds instances for red 
   assert.equal(preview.copies.length, 3);
   assert.equal(preview.copies[2].profile.points[0].x, 24);
 });
+
+test('center-to-center spacing measures between overall pattern-group centers', () => {
+  const profiles = [rectangle('a', -3, 0), rectangle('b', 2, 0)];
+  const result = createSketchPattern(setup({ profiles, quantity: 2, spacing: 10, spacingMode: 'center', bounds: { length: 40, width: 8 } }));
+  assert.equal(result[0].profile.points[0].x, 7);
+  assert.equal(result[1].profile.points[0].x, 12);
+});
+
+test('edge-to-edge spacing measures the clear gap between pattern-group bounds', () => {
+  const profiles = [rectangle('a', -3, 0), rectangle('b', 2, 0)];
+  const result = createSketchPattern(setup({ profiles, quantity: 2, spacing: 2, spacingMode: 'edge', bounds: { length: 40, width: 8 } }));
+  assert.equal(result[0].profile.points[0].x, 4);
+  assert.equal(result[1].profile.points[0].x, 9);
+});
+
+test('edge-to-edge spacing works for circles using their outside bounds', () => {
+  const circle = { id: 'circle', type: 'circle', points: [{ x: 0, z: 0 }, { x: 1, z: 0 }] };
+  const result = createSketchPattern(setup({ profiles: [circle], quantity: 2, spacing: 1, spacingMode: 'edge', bounds: { length: 20, width: 8 } }));
+  assert.equal(result[0].profile.points[0].x, 3);
+  assert.equal(result[0].profile.points[1].x, 4);
+});
+
+test('rejects an unknown spacing mode', () => {
+  assert.throws(() => createSketchPattern(setup({ spacingMode: 'whatever' })), /spacing/i);
+});
