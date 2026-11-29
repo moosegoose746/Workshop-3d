@@ -1,0 +1,93 @@
+{
+  "format": "Workshop3D",
+  "version": 1,
+  "name": "Baseline - Mixed Features",
+  "components": [
+    {
+      "key": "2x4",
+      "nominal": "2×4",
+      "len": 96,
+      "thick": 1.5,
+      "width": 3.5,
+      "species": "Douglas fir",
+      "density": 33,
+      "color": 12091470,
+      "cuts": {
+        "left": 0,
+        "right": 15
+      },
+      "sketchCuts": [
+        {
+          "type": "circle",
+          "points": [
+            {"x": 0, "z": 0},
+            {"x": 0.5, "z": 0}
+          ]
+        }
+      ],
+      "position": [0, 0.75, 0],
+      "quaternion": [0, 0, 0, 1],
+      "layoutMarks": [
+        12,
+        {"distance": 24, "from": "left", "groupId": 1},
+        {"distance": 36, "from": "left", "groupId": 1}
+      ],
+      "layoutFace": {"axis": "y", "sign": 1},
+      "layoutFrom": "left",
+      "groupId": "G1"
+    },
+    {
+      "key": "2x4",
+      "nominal": "2×4",
+      "len": 96,
+      "thick": 1.5,
+      "width": 3.5,
+      "species": "Douglas fir",
+      "density": 33,
+      "color": 12091470,
+      "cuts": {
+        "left": 0,
+        "right": 0
+      },
+      "sketchCuts": [
+        {
+          "type": "polygon",
+          "points": [
+            {"x": -2, "z": -0.5},
+            {"x": 2, "z": -0.5},
+            {"x": 0, "z": 0.75}
+          ]
+        }
+      ],
+      "position": [0, 0.75, 6],
+      "quaternion": [0, 0, 0, 1],
+      "layoutMarks": [
+        {"distance": 18, "from": "right", "groupId": 2}
+      ],
+      "layoutFace": {"axis": "z", "sign": -1},
+      "layoutFrom": "right",
+      "groupId": "G1"
+    },
+    {
+      "key": "4x4",
+      "nominal": "4×4",
+      "len": 36,
+      "thick": 3.5,
+      "width": 3.5,
+      "species": "Cedar",
+      "density": 23,
+      "color": 10114832,
+      "cuts": {
+        "left": 5,
+        "right": 0
+      },
+      "sketchCuts": [],
+      "position": [12, 1.75, 6],
+      "quaternion": [0, 0, 0.1305261922, 0.9914448614],
+      "layoutMarks": [],
+      "layoutFace": null,
+      "layoutFrom": "right",
+      "groupId": null
+    }
+  ]
+}
