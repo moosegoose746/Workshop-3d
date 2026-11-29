@@ -451,9 +451,9 @@ function snapSketchPoint(point){
  const add=(x,z,kind)=>candidates.push({x,z,kind});
  add(-d.x/2,-d.z/2,'corner');add(d.x/2,-d.z/2,'corner');add(d.x/2,d.z/2,'corner');add(-d.x/2,d.z/2,'corner');
  add(0,-d.z/2,'midpoint');add(d.x/2,0,'midpoint');add(0,d.z/2,'midpoint');add(-d.x/2,0,'midpoint');add(0,0,'center');
- sketchPoints.forEach(p=>add(p.x,p.z,'endpoint'));
+ if(!sketchDrag)sketchPoints.forEach(p=>add(p.x,p.z,'endpoint'));
  for(let i=1;i<sketchPoints.length;i++){const a=sketchPoints[i-1],b=sketchPoints[i];add((a.x+b.x)/2,(a.z+b.z)/2,'midpoint')}
- let best=null,bestDist=.5;
+ let best=null,bestDist=sketchDrag?.12:.5;
  for(const c of candidates){const dist=Math.hypot(point.x-c.x,point.z-c.z);if(dist<bestDist){bestDist=dist;best={x:c.x,z:c.z,kind:c.kind}}}
  if(best)return{point:{x:best.x,z:best.z},kind:best.kind};
  const segments=[{a:{x:-d.x/2,z:-d.z/2},b:{x:d.x/2,z:-d.z/2}},{a:{x:d.x/2,z:-d.z/2},b:{x:d.x/2,z:d.z/2}},{a:{x:d.x/2,z:d.z/2},b:{x:-d.x/2,z:d.z/2}},{a:{x:-d.x/2,z:d.z/2},b:{x:-d.x/2,z:-d.z/2}}];
