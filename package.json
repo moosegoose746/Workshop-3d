@@ -5,7 +5,7 @@
   "description": "Local-first browser CAD for woodworking and construction",
   "scripts": {
     "test": "node --test",
-    "check": "node --check tests/v1-fixtures.test.js"
+    "check": "node --check src/project/project-model.js && node --check src/project/migrations.js && node --check tests/v1-fixtures.test.js && node --check tests/project-model.test.js"
   },
   "engines": {
     "node": ">=18"
