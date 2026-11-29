@@ -252,7 +252,7 @@ export function createProjectStore({
     assertValidProject(draft);
     if (JSON.stringify(draft) === JSON.stringify(current)) return result;
     record(draft, reason || 'project:transaction');
-    return result;
+    return result !== null && typeof result === 'object' ? clone(result) : result;
   }
 
   function undo() {
