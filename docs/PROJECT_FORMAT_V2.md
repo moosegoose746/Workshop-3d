@@ -195,3 +195,19 @@ The modules do not import Three.js and are not yet connected to `index.html`. Th
 Current automated result: 14 tests passed, 0 failed in GitHub Actions. The test suite covers the two v1 fixtures, the existing v1 serializer/loader contract, v2 creation and round-trip, references and unique IDs, source immutability, legacy group conversion, material independence, cuts/transforms/layout preservation, extension preservation, malformed input rejection, and injected ID generation.
 
 This is an initial implementation contract. Browser integration, real-world project files, and broader malformed-file compatibility still require separate testing.
+
+## Project store
+
+`src/project/project-store.js` is the first standalone state-management layer. It has no Three.js or browser UI dependency. It accepts a validated project and exposes controlled operations:
+
+- Component create, update, delete, and duplicate.
+- Material create, update, and guarded delete.
+- Group create, rename, delete, assign, and ungroup.
+- Atomic transactions for multi-entity operations.
+- Validated project replacement.
+- Snapshot undo/redo, with a configurable history limit (default 60).
+- Defensive project copies and change subscriptions.
+
+Every committed operation validates the resulting project before replacing the current state. Failed operations leave the current project and history unchanged. New edits clear the redo stack. Undo and redo update the project's `updatedAt` timestamp. Removing a material still referenced by a component is rejected. Deleting the last member of a group removes that now-empty group; deleting a parent group leaves its child groups in place and reparents them to the root.
+
+The store is not yet connected to the browser application. The next integration step will adapt existing UI operations to call this store, then render Three.js meshes from the resulting project state. Until that work is complete, the existing v1 application remains the active interface.
