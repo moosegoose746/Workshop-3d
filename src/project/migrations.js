@@ -89,7 +89,9 @@ export function migrateV1ToV2(source, { idFactory, now = () => new Date().toISOS
             x: Number(point.x),
             z: Number(point.z)
           }))
-        }))
+        })),
+        sketchProfiles: [],
+        features: []
       },
       layout: {
         marks,
