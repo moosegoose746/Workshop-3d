@@ -41,6 +41,13 @@
 - The v1 project file loader/saver now preserves optional `sketchProfiles` and `features` fields.
 - The v1-to-v2 migration preserves those fields when present; old v1 projects receive empty arrays.
 
+## Geometry display and boolean robustness
+
+- The CSG evaluator uses its experimental constrained-Delaunay clipping mode to improve triangulation around intersecting faces, and disables material groups because the model uses one material per board.
+- Board meshes display crease/boundary edge overlays generated from the current geometry. The overlays are refreshed when dimensions or Push/Pull preview/committed geometry changes, and are non-selectable so they do not interfere with picking.
+- Edge overlays use a 20-degree crease threshold to show board corners and cut boundaries without outlining most coplanar triangulation diagonals.
+- The CSG library still documents triangle-splitting and numerical corner cases; this change is a robustness improvement, not a guarantee that every boolean case is flawless.
+
 ## Current limitations
 
 - Pattern selection is currently all unconsumed profiles on the selected board; individual profile selection is not implemented yet.
@@ -57,6 +64,7 @@
 - [x] CI project-data suite passes.
 - [x] Inline application module syntax passes.
 - [ ] Browser smoke test: draw a rectangle, pattern it before any cut, and confirm all profiles remain visible.
+- [ ] Browser smoke test: verify board edges and pocket/cut edges are visible without outlining coplanar triangle diagonals.
 - [ ] Browser smoke test: apply a shallow cut, verify it is a pocket rather than a through-hole.
 - [ ] Browser smoke test: apply Through All explicitly and verify a hole.
 - [ ] Browser smoke test: apply Join and verify material is added.
