@@ -14,7 +14,7 @@ function vectorArray(value, size, label) {
 
 function normalizeLayoutMarks(item, idFactory) {
   const marks = Array.isArray(item.layoutMarks) ? item.layoutMarks : [];
-  return marks.map((source, index) => {
+  const normalized = marks.map((source, index) => {
     const mark = typeof source === 'number' ? { distance: source, from: 'left' } : { ...source };
     if (!Number.isFinite(mark.distance) || mark.distance <= 0 ||
         !['left', 'right'].includes(mark.from || 'left')) {
@@ -25,9 +25,12 @@ function normalizeLayoutMarks(item, idFactory) {
       mark.id = idFactory();
     }
     const { id, distance, from = 'left', ...extensions } = mark;
-    item.layoutMarks[index] = { ...mark, id, distance, from };
-    return { id, distance, from, ...(Object.keys(extensions).length ? { extensions } : {}) };
+    return {
+      legacy: { ...mark, id, distance, from },
+      record: { id, distance, from, ...(Object.keys(extensions).length ? { extensions } : {}) }
+    };
   });
+  return { legacy: normalized.map(entry => entry.legacy), records: normalized.map(entry => entry.record) };
 }
 
 /**
@@ -40,7 +43,8 @@ export function syncLegacyItemsToProject(
   if (!store || typeof store.transact !== 'function') throw new TypeError('A Project Store is required.');
   if (!Array.isArray(items)) throw new TypeError('Items must be an array.');
 
-  return store.transact(reason, project => {
+  const markUpdates = [];
+  const result = store.transact(reason, project => {
     const groupIds = new Map();
     let synced = 0;
 
@@ -69,7 +73,9 @@ export function syncLegacyItemsToProject(
       const throughCuts = (item.sketchCuts || []).map(cut => ({
         type: cut.type, points: (cut.points || []).map(point => ({ x: point.x, z: point.z }))
       }));
-      const layoutMarks = normalizeLayoutMarks(item, idFactory);
+      const normalizedMarks = normalizeLayoutMarks(item, idFactory);
+      const layoutMarks = normalizedMarks.records;
+      markUpdates.push([item, normalizedMarks.legacy]);
       const face = item.layoutFace ? { axis: item.layoutFace.axis, sign: item.layoutFace.sign } : null;
 
       component.dimensions = { length: dimensions.x, thickness: dimensions.y, width: dimensions.z };
@@ -120,4 +126,6 @@ export function syncLegacyItemsToProject(
     project.groups = project.groups.filter(group => usedGroups.has(group.id));
     return synced;
   });
+  for (const [item, marks] of markUpdates) item.layoutMarks = marks;
+  return result;
 }
