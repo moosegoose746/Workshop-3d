@@ -76,7 +76,7 @@ Acceptance criteria:
 **Status: Planned**
 
 Goals:
-- Improve drawing tools and live dimension entry.
+- Improve drawing tools and live dimension entry, including exact circle diameter entry.
 - Improve snapping and inference.
 - Refine selection, move, rotate, duplicate, mirror, and alignment.
 - Add camera-aware Smart Duplicate behavior.
@@ -95,6 +95,7 @@ Acceptance criteria:
 
 Goals:
 - Establish a robust board and panel representation.
+- Add sketch-region detection so closed sketch boundaries divide a face into independently selectable regions; support hover highlighting and region-based Push/Pull.
 - Store machining as structured operations.
 - Support through-cuts, partial-depth pockets, offsets, and relevant face operations.
 - Establish topology-aware edge selection so model edges can be highlighted and selected as editable entities, rather than only displayed as render overlays.
@@ -103,6 +104,8 @@ Goals:
 - Add initial joinery: dado, rabbet, miter, and half-lap.
 
 Acceptance criteria:
+- Closed sketch regions can be identified and selected independently, including triangular regions formed by intersecting line segments.
+- Region-based Push/Pull creates persistent cuts or additions with selectable resulting faces.
 - Machining definitions survive save/open.
 - Editing source dimensions regenerates the intended geometry.
 - Initial joints can be applied between selected boards outside an assembly.
