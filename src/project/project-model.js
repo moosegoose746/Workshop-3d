@@ -114,9 +114,38 @@ export function validateProject(project) {
     const geometry = component.geometry;
     if (!isRecord(geometry) || !isRecord(geometry.endCuts) ||
         !['left', 'right'].every(k => finite(geometry.endCuts[k]) && geometry.endCuts[k] >= 0 && geometry.endCuts[k] <= 60) ||
-        !Array.isArray(geometry.throughCuts)) {
+        !Array.isArray(geometry.throughCuts) ||
+        (geometry.sketchProfiles !== undefined && !Array.isArray(geometry.sketchProfiles)) ||
+        (geometry.features !== undefined && !Array.isArray(geometry.features))) {
       errors.push(`Invalid component geometry: ${component.id || '(unknown)'}`);
     } else {
+      for (const profile of geometry.sketchProfiles || []) {
+        if (!isRecord(profile) || !nonEmpty(profile.id) || !['circle', 'polygon'].includes(profile.type) ||
+            !Array.isArray(profile.points)) {
+          errors.push(`Invalid sketch profile on component: ${component.id}`);
+          continue;
+        }
+        addId(profile.id, 'Sketch profile');
+        const minPoints = profile.type === 'circle' ? 2 : 3;
+        if (profile.points.length < minPoints || profile.points.some(p => !isRecord(p) || !finite(p.x) || !finite(p.z))) {
+          errors.push(`Invalid sketch profile points on component: ${component.id}`);
+        }
+      }
+      for (const feature of geometry.features || []) {
+        if (!isRecord(feature) || !nonEmpty(feature.id) ||
+            !['cut', 'join'].includes(feature.operation) ||
+            !['distance', 'through-all'].includes(feature.extent) ||
+            ![-1, 1].includes(feature.direction) ||
+            !Array.isArray(feature.profileIds) || feature.profileIds.length === 0 ||
+            (feature.extent === 'distance' && (!finite(feature.distance) || feature.distance <= 0))) {
+          errors.push(`Invalid modeling feature on component: ${component.id}`);
+          continue;
+        }
+        addId(feature.id, 'Modeling feature');
+        if (feature.profileIds.some(id => !(geometry.sketchProfiles || []).some(profile => profile.id === id))) {
+          errors.push(`Modeling feature references a missing sketch profile on component: ${component.id}`);
+        }
+      }
       for (const cut of geometry.throughCuts) {
         if (!isRecord(cut) || !['circle', 'polygon'].includes(cut.type) || !Array.isArray(cut.points)) {
           errors.push(`Invalid through-cut on component: ${component.id}`);
