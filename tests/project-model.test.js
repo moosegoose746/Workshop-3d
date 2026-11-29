@@ -105,3 +105,18 @@ test('migration rejects malformed v1 components before producing a project', () 
 test('migration requires an injected deterministic-capable ID factory', () => {
   assert.throws(() => migrateV1ToV2(basic), /idFactory/i);
 });
+
+test('v2 validation rejects duplicate layout mark IDs and cyclic group nesting', () => {
+  const project = makeV2Project();
+  project.groups.push(
+    { id: 'group-a', name: 'A', parentId: 'group-b' },
+    { id: 'group-b', name: 'B', parentId: 'group-a' }
+  );
+  project.components[0].layout.marks = [
+    { id: 'mark-1', distance: 12, from: 'left' },
+    { id: 'mark-1', distance: 24, from: 'right' }
+  ];
+  const errors = validateProject(project);
+  assert.ok(errors.some(message => message.includes('Duplicate entity ID')));
+  assert.ok(errors.some(message => message.includes('cycle')));
+});
