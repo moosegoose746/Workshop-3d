@@ -89,3 +89,72 @@ test('rejects invalid dimensions before committing a partial update', () => {
   assert.throws(() => syncLegacyItemsToProject(store, [item]), /invalid dimensions/i);
   assert.deepEqual(store.getProject().components[0].transform.position, [0, 0.75, 0]);
 });
+
+
+test('synchronizes cuts, layout marks, face, and measuring direction', () => {
+  const { store, legacyItem } = setup();
+  let next = 0;
+  const item = legacyItem('board-1', 0);
+  item.cuts = { left: 12, right: 30 };
+  item.sketchCuts = [{ type: 'circle', points: [{ x: 1, z: 2 }, { x: 2, z: 2 }] }];
+  item.layoutMarks = [{ distance: 8, from: 'right', groupId: 4 }];
+  item.layoutFace = { axis: 'z', sign: -1 };
+  item.layoutFrom = 'right';
+
+  syncLegacyItemsToProject(store, [item], 'component:layout', { idFactory: () => `mark-${++next}` });
+  const component = store.getProject().components[0];
+  assert.deepEqual(component.geometry.endCuts, { left: 12, right: 30 });
+  assert.deepEqual(component.geometry.throughCuts, item.sketchCuts);
+  assert.deepEqual(component.layout.face, { axis: 'z', sign: -1 });
+  assert.equal(component.layout.measuringFrom, 'right');
+  assert.equal(component.layout.marks[0].id, 'mark-1');
+  assert.deepEqual(component.layout.marks[0].extensions, { groupId: 4 });
+  assert.equal(item.layoutMarks[0].id, 'mark-1');
+});
+
+test('synchronizes per-component material name, density, and color', () => {
+  const { store, legacyItem } = setup();
+  const item = legacyItem('board-1', 0);
+  item.species = 'Cedar';
+  item.density = 23;
+  item.mesh.material = { color: { getHex: () => 0x123456 } };
+
+  syncLegacyItemsToProject(store, [item]);
+  const material = store.getProject().materials[0];
+  assert.equal(material.name, 'Cedar');
+  assert.equal(material.density.value, 23);
+  assert.equal(material.appearance.color, 0x123456);
+});
+
+test('maps legacy group labels to stable v2 group IDs', () => {
+  const { store, legacyItem } = setup();
+  const first = legacyItem('board-1', 0);
+  const second = legacyItem('board-2', 10);
+  first.groupId = second.groupId = 'G7';
+  let next = 0;
+
+  syncLegacyItemsToProject(store, [first, second], 'components:group', { idFactory: () => `group-${++next}` });
+  const project = store.getProject();
+  assert.equal(project.groups.length, 1);
+  assert.equal(project.groups[0].id, 'group-1');
+  assert.equal(project.groups[0].legacyId, 'G7');
+  assert.ok(project.components.every(component => component.groupId === 'group-1'));
+});
+
+test('removes deleted registered components and orphaned materials', () => {
+  const { store, legacyItem } = setup();
+  const remaining = legacyItem('board-1', 0);
+  syncLegacyItemsToProject(store, [remaining], 'component:remove', { removeMissing: true });
+  const project = store.getProject();
+  assert.deepEqual(project.components.map(component => component.id), ['board-1']);
+  assert.deepEqual(project.materials.map(material => material.id), ['material-1']);
+});
+
+test('rejects invalid layout marks without committing partial state', () => {
+  const { store, legacyItem } = setup();
+  const item = legacyItem('board-1', 0);
+  item.layoutMarks = [{ distance: -1, from: 'left' }];
+  const before = store.getProject();
+  assert.throws(() => syncLegacyItemsToProject(store, [item], 'component:layout', { idFactory: () => 'mark-1' }), /invalid layout mark/i);
+  assert.deepEqual(store.getProject(), before);
+});
