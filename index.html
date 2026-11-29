@@ -110,7 +110,7 @@ function createBoardGeometry(d,cuts={left:0,right:0},sketchCuts=[]){
  shape.lineTo(d.x/2-deltaRight/2,-z);
  shape.lineTo(-d.x/2+deltaLeft/2,-z);
  shape.closePath();
- for(const cut of sketchCuts){const path=new THREE.Path(),pts=cut.points||[];if(cut.type==='circle'&&pts.length>=2){const c=pts[0],r=Math.hypot(pts[1].x-c.x,pts[1].z-c.z);path.absarc(c.x,c.z,r,0,Math.PI*2,false)}else if(pts.length>=3){path.moveTo(pts[0].x,pts[0].z);for(let i=1;i<pts.length;i++)path.lineTo(pts[i].x,pts[i].z);path.closePath()}shape.holes.push(path)}
+ for(const cut of sketchCuts){const path=new THREE.Path(),pts=cut.points||[];if(cut.type==='circle'&&pts.length>=2){const c=pts[0],r=Math.hypot(pts[1].x-c.x,pts[1].z-c.z);path.absarc(c.x,-c.z,r,0,Math.PI*2,false)}else if(pts.length>=3){path.moveTo(pts[0].x,-pts[0].z);for(let i=1;i<pts.length;i++)path.lineTo(pts[i].x,-pts[i].z);path.closePath()}shape.holes.push(path)}
  const geometry=new THREE.ExtrudeGeometry(shape,{depth:d.y,bevelEnabled:false,steps:1,curveSegments:32});
  geometry.rotateX(-Math.PI/2);geometry.translate(0,-d.y/2,0);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
  return geometry;
@@ -465,7 +465,7 @@ function snapSketchPoint(point){
 function updateSketchPreview(points=sketchPoints,closed=false){
  clearSketchPreview();if(!selected||!points.length&&!sketchSnapTarget)return;sketchPreview=new THREE.Group();const d=selected.mesh.userData.dims,y=d.y/2+.11,pts=points.map(p=>new THREE.Vector3(p.x,y,p.z));
  const addThickSegment=(a,b,r=.055)=>{const delta=new THREE.Vector3().subVectors(b,a),len=delta.length();if(len<.0001)return;const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,8),new THREE.MeshBasicMaterial({color:0x00f0ff,depthTest:false,depthWrite:false}));mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.renderOrder=1010;sketchPreview.add(mesh)};
- if(pts.length>1){const linePts=closed?[...pts,pts[0]]:pts;for(let i=1;i<linePts.length;i++)addThickSegment(linePts[i-1],linePts[i]);if(closed&&points.length>=3){const shape=new THREE.Shape();shape.moveTo(points[0].x,points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,points[i].z);shape.closePath();const fill=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x00d9ff,transparent:true,opacity:.3,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));fill.rotation.x=-Math.PI/2;fill.position.y=y-.012;fill.renderOrder=1004;sketchPreview.add(fill)}}
+ if(pts.length>1){const linePts=closed?[...pts,pts[0]]:pts;for(let i=1;i<linePts.length;i++)addThickSegment(linePts[i-1],linePts[i]);if(closed&&points.length>=3){const shape=new THREE.Shape();shape.moveTo(points[0].x,-points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,-points[i].z);shape.closePath();const fill=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x00d9ff,transparent:true,opacity:.3,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));fill.rotation.x=-Math.PI/2;fill.position.y=y-.012;fill.renderOrder=1004;sketchPreview.add(fill)}}
  if(sketchSnapTarget){
   const kind=sketchSnapTarget.kind,colors={corner:0xffc247,endpoint:0xffc247,midpoint:0x39ff86,center:0xc58aff,edge:0x55dfff},color=colors[kind]||0xffffff;
   if(kind==='midpoint'){
