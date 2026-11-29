@@ -84,3 +84,28 @@ test('project synchronization persists sketch profiles and feature parameters', 
   assert.deepEqual(geometry.sketchProfiles, item.sketchProfiles);
   assert.deepEqual(geometry.features, item.features);
 });
+
+test('legacy v1 migration preserves optional sketch profiles and Push/Pull features', () => {
+  const source = {
+    format: 'Workshop3D', version: 1, name: 'Feature project',
+    components: [{
+      key: '1x6', nominal: '1×6', len: 36, thick: 0.75, width: 5.5,
+      species: 'Douglas fir', density: 33, color: 0xb9824e,
+      cuts: { left: 0, right: 0 }, sketchCuts: [],
+      sketchProfiles: [{
+        id: 'profile-1', type: 'polygon', faceSign: 1,
+        points: [{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 2, z: 1 }, { x: 0, z: 1 }]
+      }],
+      features: [{
+        id: 'feature-1', operation: 'cut', extent: 'distance', distance: 0.25,
+        direction: 1, profileIds: ['profile-1']
+      }],
+      position: [0, 0.375, 0], quaternion: [0, 0, 0, 1],
+      layoutMarks: [], layoutFace: null, layoutFrom: 'left', groupId: null
+    }]
+  };
+  let id = 0;
+  const migrated = migrateV1ToV2(source, { idFactory: () => 'feature-migration-' + (++id), now: () => '2026-01-01T00:00:00.000Z' });
+  assert.deepEqual(migrated.components[0].geometry.sketchProfiles, source.components[0].sketchProfiles);
+  assert.deepEqual(migrated.components[0].geometry.features, source.components[0].features);
+});
