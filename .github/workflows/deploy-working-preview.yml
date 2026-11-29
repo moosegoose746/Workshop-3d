@@ -1,0 +1,56 @@
+name: Deploy main site and working-branch preview
+
+on:
+  push:
+    branches:
+      - milestone-1-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the production branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-source
+
+      - name: Check out the working branch
+        uses: actions/checkout@v4
+        with:
+          ref: milestone-1-foundation
+          path: preview-source
+
+      - name: Assemble production site and isolated preview
+        run: |
+          mkdir -p _site/preview
+          cp -R main-source/. _site/
+          rm -rf _site/.git _site/preview
+          mkdir -p _site/preview
+          cp -R preview-source/. _site/preview/
+          rm -rf _site/preview/.git
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
