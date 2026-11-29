@@ -319,7 +319,7 @@ function snapSelected(){
   if(status)status.textContent='Move an edge or end face within 1 1/2″ of another board to align a flush butt joint.';
  }
 }
-function updateSummary(){let vol=0,weight=0;for(const it of items){const v=it.thick*it.width*it.len/1728;it.weight=v*it.density;vol+=v;weight+=it.weight}document.getElementById('weight').textContent=weight.toFixed(1)+' lb';document.getElementById('volume').textContent=vol.toFixed(2)+' ft³';document.getElementById('weightNote').textContent=items.length+' component'+(items.length===1?'':'s')+' · approximate';renderParts();if(typeof updateProjectStatus==='function')updateProjectStatus()}
+function updateSummary(){let vol=0,weight=0;for(const it of items){const cuts=it.cuts||{left:0,right:0},removed=it.thick*.5*it.width*it.width*(Math.tan(THREE.MathUtils.degToRad(Number(cuts.left)||0))+Math.tan(THREE.MathUtils.degToRad(Number(cuts.right)||0))),v=Math.max(0,it.thick*it.width*it.len-removed)/1728;it.weight=v*it.density;vol+=v;weight+=it.weight}document.getElementById('weight').textContent=weight.toFixed(1)+' lb';document.getElementById('volume').textContent=vol.toFixed(2)+' ft³';document.getElementById('weightNote').textContent=items.length+' component'+(items.length===1?'':'s')+' · approximate';renderParts();if(typeof updateProjectStatus==='function')updateProjectStatus()}
 function frameAll(){if(!items.length){controls.target.set(0,0,0);camera.position.set(110,95,125);return}const box=new THREE.Box3();items.forEach(it=>box.expandByObject(it.mesh));const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z,25);controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(max*1.5,max*1.2,max*1.7));camera.lookAt(center)}
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(viewport);resize();
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
@@ -394,7 +394,7 @@ document.getElementById('applyEndCuts').onclick=()=>{
  if(!Number.isFinite(left)||!Number.isFinite(right)||left<0||right<0||left>60||right>60)return alert('Enter end angles from 0° to 60°.');
  const cuts={left,right};let geometry;
  try{geometry=createBoardGeometry(selected.mesh.userData.dims,cuts)}catch(err){return alert(err.message)}
- selected.mesh.geometry.dispose();selected.mesh.geometry=geometry;selected.cuts=cuts;
+ selected.mesh.geometry.dispose();selected.mesh.geometry=geometry;selected.cuts=cuts;selectedFace=null;pushPull.disabled=true;
  buildDimensionAnnotations(selected);updateSummary();recordProjectHistory();
 };
 const cutAngleSync=()=>{const cuts=selected?.cuts||{left:0,right:0};document.getElementById('cutLeftAngle').value=cuts.left||0;document.getElementById('cutRightAngle').value=cuts.right||0;};
