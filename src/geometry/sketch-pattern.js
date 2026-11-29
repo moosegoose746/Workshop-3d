@@ -35,16 +35,23 @@ function validateOptions({ profiles, axis, direction, quantity, spacing, bounds,
 }
 
 export function previewSketchPattern(options = {}) {
-  const { profiles, axis, direction = 1, quantity, spacing, bounds, idFactory } = options;
+  const { profiles, axis, direction = 1, quantity, spacing, spacingMode = 'center', bounds, idFactory } = options;
   validateOptions({ profiles, axis, direction, quantity, spacing, bounds, idFactory });
+  if (!['center', 'edge'].includes(spacingMode)) throw new Error('Choose center-to-center or edge-to-edge spacing.');
   const sourceBounds = profiles.map(profileBounds);
+  const groupBounds = sourceBounds.reduce((group, box) => ({
+    minX: Math.min(group.minX, box.minX), maxX: Math.max(group.maxX, box.maxX),
+    minZ: Math.min(group.minZ, box.minZ), maxZ: Math.max(group.maxZ, box.maxZ)
+  }), { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity });
+  const groupSpan = axis === 'x' ? groupBounds.maxX - groupBounds.minX : groupBounds.maxZ - groupBounds.minZ;
+  const step = spacingMode === 'edge' ? groupSpan + spacing : spacing;
   const halfLength = bounds.length / 2;
   const halfWidth = bounds.width / 2;
   const copies = [];
   let error = null;
 
   for (let index = 1; index < quantity; index += 1) {
-    const offset = direction * spacing * index;
+    const offset = direction * step * index;
     const dx = axis === 'x' ? offset : 0;
     const dz = axis === 'z' ? offset : 0;
     for (let profileIndex = 0; profileIndex < profiles.length; profileIndex += 1) {
