@@ -31,11 +31,12 @@ export function createProjectStore({
   };
   const record = (next, reason) => {
     assertValidProject(next);
+    const updatedAt = timestamp();
     undoStack.push(clone(current));
     if (undoStack.length > historyLimit) undoStack.shift();
     current = next;
     redoStack = [];
-    current.metadata.updatedAt = timestamp();
+    current.metadata.updatedAt = updatedAt;
     notify(reason);
     return getProject();
   };
@@ -234,11 +235,12 @@ export function createProjectStore({
 
   function replaceProject(nextProject) {
     const next = clone(assertValidProject(nextProject));
+    const updatedAt = timestamp();
     undoStack.push(clone(current));
     if (undoStack.length > historyLimit) undoStack.shift();
     current = next;
     redoStack = [];
-    current.metadata.updatedAt = timestamp();
+    current.metadata.updatedAt = updatedAt;
     notify('project:replace');
     return getProject();
   }
@@ -255,8 +257,10 @@ export function createProjectStore({
 
   function undo() {
     if (!canUndo()) return false;
+    const updatedAt = timestamp();
     redoStack.push(clone(current));
     current = undoStack.pop();
+    current.metadata.updatedAt = updatedAt;
     notify('history:undo');
     return getProject();
   }
@@ -265,7 +269,9 @@ export function createProjectStore({
     if (!canRedo()) return false;
     undoStack.push(clone(current));
     if (undoStack.length > historyLimit) undoStack.shift();
+    const updatedAt = timestamp();
     current = redoStack.pop();
+    current.metadata.updatedAt = updatedAt;
     notify('history:redo');
     return getProject();
   }
