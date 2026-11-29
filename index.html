@@ -78,7 +78,7 @@ const camera=new THREE.PerspectiveCamera(45,1,.1,10000);camera.position.set(110,
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.prepend(renderer.domElement);let dimensionsVisible=true,dimensionItem=null;
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enableZoom=true;controls.zoomSpeed=1.2;controls.minDistance=8;controls.maxDistance=2500;
 const transform=new TransformControls(camera,renderer.domElement);transform.setMode("translate");transform.rotationSnap=THREE.MathUtils.degToRad(15);scene.add(transform.getHelper());function hidePlaneHandles(control){control.getHelper().traverse(obj=>{if(["XY","YZ","XZ"].includes(obj.name)){obj.visible=false;if(obj.material){for(const m of Array.isArray(obj.material)?obj.material:[obj.material])m.visible=false;}}});}hidePlaneHandles(transform);let transformMode="translate",lastSnapPosition=null,lastSafePosition=null;let transformHistoryStart=null;const groupTransformProxy=new THREE.Object3D();scene.add(groupTransformProxy);let groupDragState=null;const alignmentGuides=new THREE.Group();alignmentGuides.name='alignment-guides';scene.add(alignmentGuides);transform.addEventListener("dragging-changed",e=>{controls.enabled=!e.value;if(e.value){transformHistoryStart=JSON.stringify(projectData());const members=selectedWholeGroup();groupDragState=members?{members:members.map(item=>({item,position:item.mesh.position.clone(),quaternion:item.mesh.quaternion.clone()})),center:groupTransformProxy.position.clone(),proxyPosition:groupTransformProxy.position.clone(),proxyQuaternion:groupTransformProxy.quaternion.clone()}:null;if(selected&&transformMode==="translate"&&!groupDragState)lastSafePosition=selected.mesh.position.clone();}else{snapIndicator.visible=false;clearAlignmentGuides();if(groupDragState){groupDragState=null;attachSelectionTransform();buildDimensionAnnotations(selected)}if(transformHistoryStart){const before=transformHistoryStart;transformHistoryStart=null;if(before!==JSON.stringify(projectData()))recordProjectHistory();}}});
-transform.addEventListener("objectChange",()=>{if(groupDragState){const deltaQ=groupTransformProxy.quaternion.clone().multiply(groupDragState.proxyQuaternion.clone().invert()),deltaP=groupTransformProxy.position.clone().sub(groupDragState.proxyPosition);for(const entry of groupDragState.members){const relative=entry.position.clone().sub(groupDragState.center).applyQuaternion(deltaQ);entry.item.mesh.position.copy(groupDragState.center).add(relative).add(deltaP);entry.item.mesh.quaternion.copy(deltaQ).multiply(entry.quaternion)}let minY=Infinity;for(const entry of groupDragState.members){entry.item.mesh.updateMatrixWorld(true);minY=Math.min(minY,new THREE.Box3().setFromObject(entry.item.mesh).min.y)}if(minY<.001){const lift=.001-minY;for(const entry of groupDragState.members)entry.item.mesh.position.y+=lift}syncFields();if(typeof updateProjectStatus==='function')updateProjectStatus();return}if(selected){if(transformMode==="translate"){snapToProjectedAlignment();keepSelectedAboveGround();lastSafePosition=selected.mesh.position.clone()}else if(transformMode==="rotate"){keepSelectedAboveGround()}}syncFields();if(typeof updateProjectStatus==='function')updateProjectStatus()});
+transform.addEventListener("objectChange",()=>{if(groupDragState){const deltaQ=groupTransformProxy.quaternion.clone().multiply(groupDragState.proxyQuaternion.clone().invert()),deltaP=groupTransformProxy.position.clone().sub(groupDragState.proxyPosition);for(const entry of groupDragState.members){const relative=entry.position.clone().sub(groupDragState.center).applyQuaternion(deltaQ);entry.item.mesh.position.copy(groupDragState.center).add(relative).add(deltaP);entry.item.mesh.quaternion.copy(deltaQ).multiply(entry.quaternion)}let minY=Infinity;for(const entry of groupDragState.members){entry.item.mesh.updateMatrixWorld(true);minY=Math.min(minY,new THREE.Box3().setFromObject(entry.item.mesh).min.y)}if(minY<.001){const lift=.001-minY;for(const entry of groupDragState.members)entry.item.mesh.position.y+=lift}if(transformMode==='translate')snapToProjectedAlignment();syncFields();if(typeof updateProjectStatus==='function')updateProjectStatus();return}if(selected){if(transformMode==="translate"){snapToProjectedAlignment();keepSelectedAboveGround();lastSafePosition=selected.mesh.position.clone()}else if(transformMode==="rotate"){keepSelectedAboveGround()}}syncFields();if(typeof updateProjectStatus==='function')updateProjectStatus()});
 const snapToggle=document.getElementById('snapToggle');snapToggle.onclick=()=>{alignmentSnappingEnabled=!alignmentSnappingEnabled;snapToggle.textContent='Snapping: '+(alignmentSnappingEnabled?'On':'Off');snapToggle.classList.toggle('primary',alignmentSnappingEnabled);clearAlignmentGuides();setSnapNotice(alignmentSnappingEnabled?'Snapping is on. Drag within 1 inch of an edge or centerline to align.':'Snapping is off. Drag boards freely.');};
 const summary=document.querySelector('aside.right'),summaryToggle=document.getElementById('summaryToggle');summaryToggle.onclick=()=>{const open=summary.classList.toggle('summary-open');summaryToggle.textContent=open?'Close summary':'Project summary'};
 scene.add(new THREE.HemisphereLight(0xffffff,0x59606a,2));const light=new THREE.DirectionalLight(0xffffff,2.1);light.position.set(80,130,90);scene.add(light);
@@ -328,54 +328,27 @@ function drawAlignmentGuide(axis,value,targetBox,movingBox,movingKind,targetKind
  const geo=new THREE.BufferGeometry().setFromPoints([p1,p2]),mat=new THREE.LineDashedMaterial({color,dashSize:.28,gapSize:.12,transparent:true,opacity:1,depthTest:false});
  const line=new THREE.Line(geo,mat);line.computeLineDistances();line.renderOrder=1000;alignmentGuides.add(line);
 }
-function getBoardContactStatus(movingBox){
- const axes=['x','y','z'],touchTolerance=.035,overlapTolerance=.04;
- let clipping=false;
- for(const other of items){
-  if(other===selected)continue;
-  other.mesh.updateMatrixWorld(true);
-  const targetBox=new THREE.Box3().setFromObject(other.mesh);
-  for(const axis of axes){
-   const sides=axes.filter(a=>a!==axis);
-   const sideOverlap=sides.every(a=>Math.min(movingBox.max[a],targetBox.max[a])-Math.max(movingBox.min[a],targetBox.min[a])>overlapTolerance);
-   if(sideOverlap&&(Math.abs(movingBox.min[axis]-targetBox.max[axis])<=touchTolerance||Math.abs(movingBox.max[axis]-targetBox.min[axis])<=touchTolerance))
-    return 'FACE-TO-FACE CONTACT — board surfaces meet without clipping.';
-  }
-  const overlap=axes.map(a=>Math.min(movingBox.max[a],targetBox.max[a])-Math.max(movingBox.min[a],targetBox.min[a]));
-  if(overlap.every(v=>v>overlapTolerance))clipping=true;
- }
- return clipping?'POSSIBLE CLIPPING — boards overlap. Adjust the position so their faces meet instead.':null;
+function getBoardContactStatus(movingBox,movingItems=new Set([selected])){
+ const axes=['x','y','z'],touchTolerance=.035,overlapTolerance=.04;let clipping=false;
+ for(const other of items){if(movingItems.has(other))continue;other.mesh.updateMatrixWorld(true);const targetBox=new THREE.Box3().setFromObject(other.mesh);
+  for(const axis of axes){const sides=axes.filter(a=>a!==axis),sideOverlap=sides.every(a=>Math.min(movingBox.max[a],targetBox.max[a])-Math.max(movingBox.min[a],targetBox.min[a])>overlapTolerance);if(sideOverlap&&(Math.abs(movingBox.min[axis]-targetBox.max[axis])<=touchTolerance||Math.abs(movingBox.max[axis]-targetBox.min[axis])<=touchTolerance))return 'FACE-TO-FACE CONTACT — board surfaces meet without clipping.'}
+  const overlap=axes.map(a=>Math.min(movingBox.max[a],targetBox.max[a])-Math.max(movingBox.min[a],targetBox.min[a]));if(overlap.every(v=>v>overlapTolerance))clipping=true;
+ }return clipping?'POSSIBLE CLIPPING — boards overlap. Adjust the position so their faces meet instead.':null;
 }
 function snapToProjectedAlignment(){
- if(!selected||transformMode!=="translate")return;
- clearAlignmentGuides();
- if(!alignmentSnappingEnabled){setSnapNotice('Snapping is off. Drag boards freely; turn snapping on when you want alignment guides.');return;}
- const mesh=selected.mesh,threshold=1;
- mesh.updateMatrixWorld(true);
- let movingBox=new THREE.Box3().setFromObject(mesh),changed=false;
- const axes=['x','y','z'],matches=[];
- for(const axis of axes){
-  let best=null;
-  const movingValues=[{v:movingBox.min[axis],kind:'edge'},{v:(movingBox.min[axis]+movingBox.max[axis])/2,kind:'center'},{v:movingBox.max[axis],kind:'edge'}];
-  for(const other of items){
-   if(other===selected)continue;
-   other.mesh.updateMatrixWorld(true);
-   const targetBox=new THREE.Box3().setFromObject(other.mesh);
-   const targetValues=[{v:targetBox.min[axis],kind:'edge'},{v:(targetBox.min[axis]+targetBox.max[axis])/2,kind:'center'},{v:targetBox.max[axis],kind:'edge'}];
-   for(const m of movingValues)for(const t of targetValues){
-    const delta=t.v-m.v,dist=Math.abs(delta);
-    if(dist<=threshold&&(!best||dist<best.dist))best={dist,delta,value:t.v,targetBox:targetBox.clone(),movingKind:m.kind,targetKind:t.kind};
-   }
+ if(!selected||transformMode!=='translate')return;clearAlignmentGuides();
+ if(!alignmentSnappingEnabled){setSnapNotice('Snapping is off. Drag boards freely; turn snapping on when you want alignment guides.');return}
+ const movingItems=groupDragState?new Set(groupDragState.members.map(entry=>entry.item)):new Set([selected]),isGroup=!!groupDragState,threshold=1;
+ const refreshMovingBox=()=>{const box=new THREE.Box3();for(const item of movingItems){item.mesh.updateMatrixWorld(true);box.expandByObject(item.mesh)}return box};
+ let movingBox=refreshMovingBox(),changed=false;const axes=['x','y','z'],matches=[];
+ for(const axis of axes){let best=null;const movingValues=[{v:movingBox.min[axis],kind:'edge'},{v:(movingBox.min[axis]+movingBox.max[axis])/2,kind:'center'},{v:movingBox.max[axis],kind:'edge'}];
+  for(const other of items){if(movingItems.has(other))continue;other.mesh.updateMatrixWorld(true);const targetBox=new THREE.Box3().setFromObject(other.mesh),targetValues=[{v:targetBox.min[axis],kind:'edge'},{v:(targetBox.min[axis]+targetBox.max[axis])/2,kind:'center'},{v:targetBox.max[axis],kind:'edge'}];
+   for(const m of movingValues)for(const t of targetValues){const delta=t.v-m.v,dist=Math.abs(delta);if(dist<=threshold&&(!best||dist<best.dist))best={dist,delta,value:t.v,targetBox:targetBox.clone(),movingKind:m.kind,targetKind:t.kind}}
   }
-  if(best){
-   if(best.dist>.003){mesh.position[axis]+=best.delta;mesh.updateMatrixWorld(true);movingBox.setFromObject(mesh);changed=true;}
-   drawAlignmentGuide(axis,best.value,best.targetBox,movingBox,best.movingKind,best.targetKind);
-   matches.push(axis.toUpperCase()+': '+best.movingKind+' to '+best.targetKind);
-  }
+  if(best){if(best.dist>.003){if(isGroup){groupTransformProxy.position[axis]+=best.delta;for(const entry of groupDragState.members)entry.item.mesh.position[axis]+=best.delta}else selected.mesh.position[axis]+=best.delta;movingBox=refreshMovingBox();changed=true}
+   drawAlignmentGuide(axis,best.value,best.targetBox,movingBox,best.movingKind,best.targetKind);matches.push(axis.toUpperCase()+': '+best.movingKind+' to '+best.targetKind)}
  }
- const contact=getBoardContactStatus(movingBox);
- setSnapNotice(contact||(matches.length?'Aligned '+matches.join(' · ')+'. No face-to-face contact detected.':'Move near another board to see alignment guides (1-inch snap range).'));
- if(!changed&&!matches.length)clearAlignmentGuides();
+ const contact=getBoardContactStatus(movingBox,movingItems);setSnapNotice(contact||(matches.length?'Aligned '+matches.join(' · ')+'. No face-to-face contact detected.':'Move near another component to see alignment guides (1-inch snap range).'));if(!changed&&!matches.length)clearAlignmentGuides();
 }
 function faceCenterWorld(mesh,localNormal){mesh.updateMatrixWorld(true);const g=mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),n=localNormal.clone().normalize(),axis=['x','y','z'].reduce((best,k)=>Math.abs(n[k])>Math.abs(n[best])?k:best,'x');c[axis]=n[axis]>=0?b.max[axis]:b.min[axis];return mesh.localToWorld(c)}
 function faceFrame(mesh,localNormal){mesh.updateMatrixWorld(true);const g=mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,n=localNormal.clone().normalize(),normal=localNormal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld)).normalize(),axis=['x','y','z'].reduce((best,k)=>Math.abs(n[k])>Math.abs(n[best])?k:best,'x'),tangents=['x','y','z'].filter(k=>k!==axis).sort((a,c)=>(b.max[c]-b.min[c])-(b.max[a]-b.min[a])),axisLocal=tangents[0],tangent=new THREE.Vector3(axisLocal==='x'?1:0,axisLocal==='y'?1:0,axisLocal==='z'?1:0).applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()));tangent.addScaledVector(normal,-tangent.dot(normal)).normalize();const bitangent=new THREE.Vector3().crossVectors(normal,tangent).normalize(),center=faceCenterWorld(mesh,localNormal);return {center,normal,tangent,bitangent,axisLocal,axisLength:b.max[axisLocal]-b.min[axisLocal]}}
