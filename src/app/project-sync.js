@@ -90,7 +90,11 @@ export function syncLegacyItemsToProject(
         position: vectorArray(item.mesh.position, 3, 'position'),
         quaternion: vectorArray(item.mesh.quaternion, 4, 'rotation')
       };
-      component.geometry = { endCuts, throughCuts, sketchProfiles, features };
+      component.geometry = {
+        endCuts, throughCuts,
+        ...(item.sketchProfiles !== undefined || component.geometry.sketchProfiles !== undefined ? { sketchProfiles } : {}),
+        ...(item.features !== undefined || component.geometry.features !== undefined ? { features } : {})
+      };
       component.layout = {
         marks: layoutMarks, face, measuringFrom: item.layoutFrom === 'right' ? 'right' : 'left'
       };
