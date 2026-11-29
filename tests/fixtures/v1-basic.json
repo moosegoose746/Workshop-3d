@@ -1,0 +1,28 @@
+{
+  "format": "Workshop3D",
+  "version": 1,
+  "name": "Baseline - Single Board",
+  "components": [
+    {
+      "key": "2x4",
+      "nominal": "2×4",
+      "len": 96,
+      "thick": 1.5,
+      "width": 3.5,
+      "species": "Douglas fir",
+      "density": 33,
+      "color": 12091470,
+      "cuts": {
+        "left": 0,
+        "right": 0
+      },
+      "sketchCuts": [],
+      "position": [0, 0.75, 0],
+      "quaternion": [0, 0, 0, 1],
+      "layoutMarks": [],
+      "layoutFace": null,
+      "layoutFrom": "left",
+      "groupId": null
+    }
+  ]
+}
