@@ -74,7 +74,7 @@
 <aside class="right"><h2>Project summary</h2><div class="stat"><small>Estimated total weight</small><div class="value" id="weight">0.0 lb</div><small id="weightNote">0 components</small></div><div class="stat"><small>Total volume</small><div class="value" id="volume">0.00 ft³</div></div><h3>Components</h3><div class="group-panel"><strong>Organize components</strong><div class="row"><button id="groupSelected" class="primary" disabled>Group selected</button><button id="ungroupSelected" disabled>Ungroup</button></div><button id="duplicateGroup" disabled style="width:100%;margin-top:7px">Duplicate group</button><div class="hint" id="groupStatus">Select multiple components, then choose Group selected.</div></div><div id="parts"><div class="empty">No components yet. Add a board to get started.</div></div><div class="divider"></div><div class="hint">Select a component in the list or tap it in the 3D view. Weight estimates are approximate and depend on moisture content and material grade.</div></aside></div></div>
 <script type="module">
 import * as THREE from 'three';import { Brush, Evaluator, SUBTRACTION, ADDITION } from 'three-bvh-csg';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {TransformControls} from 'three/addons/controls/TransformControls.js';
-import {Line2} from 'three/addons/lines/Line2.js';import {LineGeometry} from 'three/addons/lines/LineGeometry.js';import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+import {LineSegments2} from 'three/addons/lines/LineSegments2.js';import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import { createProject, createIdFactory } from './src/project/project-model.js';
 import { createProjectStore } from './src/project/project-store.js';
 import { createBoardRecords, projectComponentToLegacyItem } from './src/app/project-adapter.js';
@@ -116,10 +116,10 @@ function refreshBoardEdges(mesh){
  const edgeGeometry=new THREE.EdgesGeometry(mesh.geometry,20);
  const positions=edgeGeometry.getAttribute('position').array;
  if(!positions.length){edgeGeometry.dispose();mesh.userData.edgeOverlay=null;return}
- const geometry=new LineGeometry();geometry.setPositions(Array.from(positions));edgeGeometry.dispose();
+ const geometry=new LineSegmentsGeometry();geometry.setPositions(Array.from(positions));edgeGeometry.dispose();
  const rect=renderer.domElement.getBoundingClientRect();
  const material=new LineMaterial({color:0x11151a,linewidth:2.75,transparent:true,opacity:.94,depthTest:true,depthWrite:false,resolution:new THREE.Vector2(Math.max(1,rect.width),Math.max(1,rect.height))});
- const edges=new Line2(geometry,material);
+ const edges=new LineSegments2(geometry,material);
  edges.name='board-edge-overlay';edges.renderOrder=2;edges.raycast=()=>{};
  mesh.add(edges);mesh.userData.edgeOverlay=edges;
 }
