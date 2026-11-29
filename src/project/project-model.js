@@ -79,6 +79,17 @@ export function validateProject(project) {
   const groupIds = new Set(project.groups.map(x => x?.id).filter(nonEmpty));
   for (const group of project.groups) {
     if (group?.parentId && !groupIds.has(group.parentId)) errors.push(`Group parent not found: ${group.parentId}`);
+    if (group?.parentId === group?.id) errors.push(`Group cannot parent itself: ${group.id}`);
+    const visited = new Set([group?.id]);
+    let parentId = group?.parentId;
+    while (parentId && groupIds.has(parentId)) {
+      if (visited.has(parentId)) {
+        errors.push(`Group hierarchy contains a cycle: ${group.id}`);
+        break;
+      }
+      visited.add(parentId);
+      parentId = project.groups.find(item => item.id === parentId)?.parentId;
+    }
   }
 
   for (const component of project.components) {
@@ -125,6 +136,7 @@ export function validateProject(project) {
       for (const mark of layout.marks) {
         if (!isRecord(mark) || !nonEmpty(mark.id) || !finite(mark.distance) ||
             !['left', 'right'].includes(mark.from)) errors.push(`Invalid layout mark on component: ${component.id}`);
+        else addId(mark.id, 'Layout mark');
       }
       if (layout.face !== null && (!isRecord(layout.face) ||
           !['y', 'z'].includes(layout.face.axis) || ![-1, 1].includes(layout.face.sign))) {
