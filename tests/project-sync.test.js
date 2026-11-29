@@ -158,3 +158,13 @@ test('rejects invalid layout marks without committing partial state', () => {
   assert.throws(() => syncLegacyItemsToProject(store, [item], 'component:layout', { idFactory: () => 'mark-1' }), /invalid layout mark/i);
   assert.deepEqual(store.getProject(), before);
 });
+
+
+test('does not assign earlier layout mark IDs when a later mark makes the transaction invalid', () => {
+  const { store, legacyItem } = setup();
+  const item = legacyItem('board-1', 0);
+  item.layoutMarks = [{ distance: 4, from: 'left' }, { distance: -1, from: 'left' }];
+  assert.throws(() => syncLegacyItemsToProject(store, [item], 'component:layout', { idFactory: () => 'mark-id' }), /invalid layout mark/i);
+  assert.equal(Object.hasOwn(item.layoutMarks[0], 'id'), false);
+  assert.equal(store.canUndo(), false);
+});
