@@ -218,6 +218,24 @@ function drawAlignmentGuide(axis,value,targetBox,movingBox,movingKind,targetKind
  const geo=new THREE.BufferGeometry().setFromPoints([p1,p2]),mat=new THREE.LineDashedMaterial({color,dashSize:.28,gapSize:.12,transparent:true,opacity:1,depthTest:false});
  const line=new THREE.Line(geo,mat);line.computeLineDistances();line.renderOrder=1000;alignmentGuides.add(line);
 }
+function getBoardContactStatus(movingBox){
+ const axes=['x','y','z'],touchTolerance=.035,overlapTolerance=.04;
+ let clipping=false;
+ for(const other of items){
+  if(other===selected)continue;
+  other.mesh.updateMatrixWorld(true);
+  const targetBox=new THREE.Box3().setFromObject(other.mesh);
+  for(const axis of axes){
+   const sides=axes.filter(a=>a!==axis);
+   const sideOverlap=sides.every(a=>Math.min(movingBox.max[a],targetBox.max[a])-Math.max(movingBox.min[a],targetBox.min[a])>overlapTolerance);
+   if(sideOverlap&&(Math.abs(movingBox.min[axis]-targetBox.max[axis])<=touchTolerance||Math.abs(movingBox.max[axis]-targetBox.min[axis])<=touchTolerance))
+    return 'FACE-TO-FACE CONTACT — board surfaces meet without clipping.';
+  }
+  const overlap=axes.map(a=>Math.min(movingBox.max[a],targetBox.max[a])-Math.max(movingBox.min[a],targetBox.min[a]));
+  if(overlap.every(v=>v>overlapTolerance))clipping=true;
+ }
+ return clipping?'POSSIBLE CLIPPING — boards overlap. Adjust the position so their faces meet instead.':null;
+}
 function snapToProjectedAlignment(){
  if(!selected||transformMode!=="translate")return;
  clearAlignmentGuides();
@@ -240,17 +258,15 @@ function snapToProjectedAlignment(){
     if(dist<=threshold&&(!best||dist<best.dist))best={dist,delta,value:t.v,targetBox:targetBox.clone(),movingKind:m.kind,targetKind:t.kind};
    }
   }
-  if(best&&best.dist>.003){
-   mesh.position[axis]+=best.delta;
-   mesh.updateMatrixWorld(true);
-   movingBox.setFromObject(mesh);
+  if(best){
+   if(best.dist>.003){mesh.position[axis]+=best.delta;mesh.updateMatrixWorld(true);movingBox.setFromObject(mesh);changed=true;}
    drawAlignmentGuide(axis,best.value,best.targetBox,movingBox,best.movingKind,best.targetKind);
    matches.push(axis.toUpperCase()+': '+best.movingKind+' to '+best.targetKind);
-   changed=true;
   }
  }
- if(status)status.textContent=matches.length?'Snapped '+matches.join(' · ')+'. Cyan = center, green = edge, amber = mixed.':'Move near another board to see alignment guides (1-inch snap range).';
- if(!changed)clearAlignmentGuides();
+ const contact=getBoardContactStatus(movingBox);
+ if(status)status.textContent=contact||(matches.length?'Aligned '+matches.join(' · ')+'. No face-to-face contact detected.':'Move near another board to see alignment guides (1-inch snap range).');
+ if(!changed&&!matches.length)clearAlignmentGuides();
 }
 function faceCenterWorld(mesh,localNormal){mesh.updateMatrixWorld(true);const g=mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),n=localNormal.clone().normalize(),axis=['x','y','z'].reduce((best,k)=>Math.abs(n[k])>Math.abs(n[best])?k:best,'x');c[axis]=n[axis]>=0?b.max[axis]:b.min[axis];return mesh.localToWorld(c)}
 function faceFrame(mesh,localNormal){mesh.updateMatrixWorld(true);const g=mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,n=localNormal.clone().normalize(),normal=localNormal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld)).normalize(),axis=['x','y','z'].reduce((best,k)=>Math.abs(n[k])>Math.abs(n[best])?k:best,'x'),tangents=['x','y','z'].filter(k=>k!==axis).sort((a,c)=>(b.max[c]-b.min[c])-(b.max[a]-b.min[a])),axisLocal=tangents[0],tangent=new THREE.Vector3(axisLocal==='x'?1:0,axisLocal==='y'?1:0,axisLocal==='z'?1:0).applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()));tangent.addScaledVector(normal,-tangent.dot(normal)).normalize();const bitangent=new THREE.Vector3().crossVectors(normal,tangent).normalize(),center=faceCenterWorld(mesh,localNormal);return {center,normal,tangent,bitangent,axisLocal,axisLength:b.max[axisLocal]-b.min[axisLocal]}}
