@@ -157,3 +157,13 @@ test('replaceProject validates before replacing current project', () => {
   assert.equal(store.getProject().metadata.name, 'Loaded project');
   assert.ok(store.canUndo());
 });
+
+test('transaction results cannot mutate the internal project', () => {
+  const { store } = setup();
+  const result = store.transact('return component', draft => {
+    draft.components[0].name = 'Updated';
+    return draft.components[0];
+  });
+  result.name = 'Mutated return value';
+  assert.equal(store.getProject().components[0].name, 'Updated');
+});
