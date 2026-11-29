@@ -121,7 +121,7 @@ export function validateProject(project) {
     } else {
       for (const profile of geometry.sketchProfiles || []) {
         if (!isRecord(profile) || !nonEmpty(profile.id) || !['circle', 'polygon'].includes(profile.type) ||
-            !Array.isArray(profile.points)) {
+            (profile.faceSign !== undefined && ![-1, 1].includes(profile.faceSign)) || !Array.isArray(profile.points)) {
           errors.push(`Invalid sketch profile on component: ${component.id}`);
           continue;
         }
@@ -142,7 +142,7 @@ export function validateProject(project) {
           continue;
         }
         addId(feature.id, 'Modeling feature');
-        if (feature.profileIds.some(id => !(geometry.sketchProfiles || []).some(profile => profile.id === id))) {
+        if (feature.profileIds.some(id => !(geometry.sketchProfiles || []).some(profile => profile?.id === id))) {
           errors.push(`Modeling feature references a missing sketch profile on component: ${component.id}`);
         }
       }
