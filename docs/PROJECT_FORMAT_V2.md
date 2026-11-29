@@ -75,6 +75,29 @@ The v2 discriminator is `schemaVersion`; v1 continues to use `version: 1`. A loa
           {"x": 0.5, "z": 0}
         ]
       }
+    ],
+    "sketchProfiles": [
+      {
+        "id": "profile UUID",
+        "type": "polygon",
+        "faceSign": 1,
+        "points": [
+          {"x": -1, "z": -0.5},
+          {"x": 1, "z": -0.5},
+          {"x": 1, "z": 0.5},
+          {"x": -1, "z": 0.5}
+        ]
+      }
+    ],
+    "features": [
+      {
+        "id": "feature UUID",
+        "operation": "cut",
+        "extent": "distance",
+        "distance": 0.25,
+        "direction": 1,
+        "profileIds": ["profile UUID"]
+      }
     ]
   },
   "layout": {
@@ -95,6 +118,9 @@ The v2 discriminator is `schemaVersion`; v1 continues to use `version: 1`. A loa
 - `dimensions` hold actual surfaced dimensions, not nominal dimensions.
 - `transform.position` is [x,y,z] in inches. `quaternion` is [x,y,z,w].
 - `geometry.throughCuts` contains v1 sketch cuts. Circle records use center and radius-point coordinates; polygon records contain their outline points. Coordinates are in the board's local X/Z plane, in inches.
+- `geometry.sketchProfiles` contains editable closed profiles before or after an operation. Each profile has a stable ID, a circle or polygon type, local X/Z points in inches, and an optional `faceSign` (-1 or 1) identifying the broad face it was sketched on.
+- `geometry.features` contains ordered modeling operations. A feature is a `cut` or `join`, has a `distance` or `through-all` extent, a positive distance when extent is `distance`, a direction sign identifying the broad face, and one or more profile IDs. The profile records remain available so patterns and feature edits can refer to their source sketch.
+- `sketchProfiles` and `features` are optional when reading earlier v2 documents; new documents write both arrays. This keeps existing v2 project files readable.
 - `layout.marks` are normalized objects. Numeric v1 marks become objects with `from: "left"`, matching v1 display behavior. Existing object marks retain `distance` and `from`; unknown additional keys are retained in `extensions`.
 - `layout.face` is either null or a face descriptor. Valid axes remain `y` and `z`; sign is -1 or 1.
 - `groupId` is null or references a group record's stable `id`.
