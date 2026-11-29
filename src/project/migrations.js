@@ -15,6 +15,7 @@ export function migrateV1ToV2(source, { idFactory, now = () => new Date().toISOS
   const projectId = idFactory();
   const groupIds = new Map();
   const groups = [];
+  const projectMaterials = [];
 
   const components = source.components.map((legacy, index) => {
     validateV1Component(legacy, index);
@@ -107,9 +108,6 @@ export function migrateV1ToV2(source, { idFactory, now = () => new Date().toISOS
     return component;
   });
 
-  const projectMaterials = [];
-  // Build components first; material records are accumulated during the map.
-  // (The array is initialized before the mapping is evaluated below.)
   return finalizeMigration(source, {
     projectId, timestamp, components, groups, materials: projectMaterials
   });
