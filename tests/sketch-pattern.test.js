@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSketchPattern } from '../src/geometry/sketch-pattern.js';
+import { createSketchPattern, previewSketchPattern } from '../src/geometry/sketch-pattern.js';
 
 const rectangle = (id = 'profile-1', x = 0, z = 0) => ({
   id, type: 'polygon',
@@ -44,4 +44,11 @@ test('rejects invalid quantity, spacing, axis, and profiles', () => {
   assert.throws(() => createSketchPattern(setup({ spacing: 0 })), /spacing/i);
   assert.throws(() => createSketchPattern(setup({ axis: 'y' })), /direction/i);
   assert.throws(() => createSketchPattern(setup({ profiles: [] })), /profile/i);
+});
+
+test('invalid pattern previews still return the out-of-bounds instances for red viewport feedback', () => {
+  const preview = previewSketchPattern(setup({ quantity: 4, spacing: 8 }));
+  assert.match(preview.error, /board edge/i);
+  assert.equal(preview.copies.length, 3);
+  assert.equal(preview.copies[2].profile.points[0].x, 24);
 });
