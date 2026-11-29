@@ -90,6 +90,7 @@ export function projectComponentToLegacyItem(component, material) {
     quaternion: [...component.transform.quaternion],
     layoutMarks: (layout.marks || []).map(mark => ({
       ...(mark.extensions || {}),
+      id: mark.id,
       distance: mark.distance,
       from: mark.from
     })),
