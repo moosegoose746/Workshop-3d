@@ -52,7 +52,7 @@ test('maps a project board and material into the existing renderer data shape', 
   assert.equal(legacy.color, 0x123456);
   assert.deepEqual(legacy.cuts, { left: 12, right: 5 });
   assert.deepEqual(legacy.sketchCuts[0].points[1], { x: 3, z: 4 });
-  assert.deepEqual(legacy.layoutMarks[0], { groupId: 'legacy-mark-group', distance: 8, from: 'right' });
+  assert.deepEqual(legacy.layoutMarks[0], { groupId: 'legacy-mark-group', id: 'mark-1', distance: 8, from: 'right' });
   assert.deepEqual(legacy.layoutFace, { axis: 'z', sign: -1 });
   assert.equal(legacy.groupId, 'group-1');
   assert.deepEqual(legacy.position, [1, 2, 3]);
