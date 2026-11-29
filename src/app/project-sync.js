@@ -73,6 +73,8 @@ export function syncLegacyItemsToProject(
       const throughCuts = (item.sketchCuts || []).map(cut => ({
         type: cut.type, points: (cut.points || []).map(point => ({ x: point.x, z: point.z }))
       }));
+      const sketchProfiles = structuredClone(item.sketchProfiles || []);
+      const features = structuredClone(item.features || []);
       const normalizedMarks = normalizeLayoutMarks(item, idFactory);
       const layoutMarks = normalizedMarks.records;
       markUpdates.push([item, normalizedMarks.legacy]);
@@ -84,7 +86,7 @@ export function syncLegacyItemsToProject(
         position: vectorArray(item.mesh.position, 3, 'position'),
         quaternion: vectorArray(item.mesh.quaternion, 4, 'rotation')
       };
-      component.geometry = { endCuts, throughCuts };
+      component.geometry = { endCuts, throughCuts, sketchProfiles, features };
       component.layout = {
         marks: layoutMarks, face, measuringFrom: item.layoutFrom === 'right' ? 'right' : 'left'
       };
