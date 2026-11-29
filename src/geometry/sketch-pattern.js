@@ -25,7 +25,7 @@ function overlaps(a, b, tolerance = 0.01) {
  * Creates a one-direction sketch pattern. Quantity includes the source profiles.
  * Coordinates are in the board-local X/Z sketch plane.
  */
-export function createSketchPattern({
+export function previewSketchPattern({
   profiles,
   axis,
   direction = 1,
@@ -82,4 +82,54 @@ export function createSketchPattern({
     }
   }
   return copies.map(({ profile, instance, sourceIndex }) => ({ profile, instance, sourceIndex }));
+}
+
+  const sourceBounds = profiles.map(profileBounds);
+  const halfLength = bounds.length / 2;
+  const halfWidth = bounds.width / 2;
+  const copies = [];
+  let error = null;
+
+  for (let index = 1; index < quantity; index += 1) {
+    const offset = direction * spacing * index;
+    const dx = axis === 'x' ? offset : 0;
+    const dz = axis === 'z' ? offset : 0;
+    for (let profileIndex = 0; profileIndex < profiles.length; profileIndex += 1) {
+      const source = profiles[profileIndex];
+      const translatedBounds = {
+        minX: sourceBounds[profileIndex].minX + dx,
+        maxX: sourceBounds[profileIndex].maxX + dx,
+        minZ: sourceBounds[profileIndex].minZ + dz,
+        maxZ: sourceBounds[profileIndex].maxZ + dz
+      };
+      if (!error && (translatedBounds.minX < -halfLength + 0.015 || translatedBounds.maxX > halfLength - 0.015 ||
+          translatedBounds.minZ < -halfWidth + 0.015 || translatedBounds.maxZ > halfWidth - 0.015)) {
+        error = 'Instance ' + (index + 1) + ' extends beyond the board edge.';
+      }
+      const previousCopies = copies.map(copy => copy.bounds);
+      for (const existing of [...sourceBounds, ...previousCopies]) {
+        if (!error && overlaps(translatedBounds, existing)) {
+          error = 'Pattern instances overlap. Increase spacing or choose another direction.';
+          break;
+        }
+      }
+      copies.push({
+        bounds: translatedBounds,
+        profile: {
+          ...structuredClone(source),
+          id: idFactory(),
+          points: source.points.map(point => ({ x: point.x + dx, z: point.z + dz }))
+        },
+        instance: index + 1,
+        sourceIndex: profileIndex
+      });
+    }
+  }
+  return { copies: copies.map(({ profile, instance, sourceIndex }) => ({ profile, instance, sourceIndex, bounds: copies.find(copy => copy.profile.id === profile.id).bounds })), error };
+}
+
+export function createSketchPattern(options = {}) {
+  const preview = previewSketchPattern(options);
+  if (preview.error) throw new Error(preview.error);
+  return preview.copies;
 }
