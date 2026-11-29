@@ -8,7 +8,8 @@ let tick = 0;
 const clock = () => `2026-01-01T00:00:${String(tick++).padStart(2, '0')}.000Z`;
 
 function setup(options = {}) {
-  const project = createProject({ idFactory: ids(), now: () => '2026-01-01T00:00:00.000Z' });
+  const idFactory = ids();
+  const project = createProject({ idFactory, now: () => '2026-01-01T00:00:00.000Z' });
   project.materials.push({
     id: 'mat-1', name: 'Douglas fir',
     density: { value: 33, unit: 'lb/ft3' },
@@ -28,7 +29,7 @@ function setup(options = {}) {
   return {
     project,
     board,
-    store: createProjectStore({ project, idFactory: ids(), now: clock, ...options })
+    store: createProjectStore({ project, idFactory, now: clock, ...options })
   };
 }
 
