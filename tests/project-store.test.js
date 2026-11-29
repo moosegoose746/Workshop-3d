@@ -73,7 +73,7 @@ test('materials cannot be removed while referenced and updates preserve identity
   assert.throws(() => store.removeMaterial('mat-1'), /still reference/i);
   store.removeComponent('board-1');
   store.removeComponent('board-2');
-  assert.equal(store.removeMaterial('mat-1'), store.getProject().materials.length === 0 || true);
+  store.removeMaterial('mat-1');
   assert.equal(store.getProject().materials.length, 0);
 });
 
@@ -133,8 +133,10 @@ test('history limit is enforced and clearHistory resets both stacks', () => {
   store.updateComponent('board-1', { name: 'One' });
   store.updateComponent('board-1', { name: 'Two' });
   store.updateComponent('board-1', { name: 'Three' });
-  assert.equal(store.undo(), store.getProject().components[0].name === 'Two' ? store.getProject() : store.getProject());
   store.undo();
+  assert.equal(store.getProject().components[0].name, 'Two');
+  store.undo();
+  assert.equal(store.getProject().components[0].name, 'One');
   assert.equal(store.canUndo(), false);
   store.clearHistory();
   assert.equal(store.canUndo(), false);
