@@ -36,6 +36,13 @@ async function resizeSelected(page, length) {
   await page.click('#applyDimensions');
 }
 
+// Some controls live in collapsed sections of the side panel; open the section like a user would.
+async function openSectionContaining(page, selector) {
+  const section = page.locator('details:has(' + selector + ')').last();
+  if (!(await section.evaluate(element => element.open))) await section.locator('> summary').click();
+  await expect(page.locator(selector)).toBeVisible();
+}
+
 function expectStoreMatchesItems(snap) {
   expect(snap.store.length).toBe(snap.items.length);
   expect(snap.items.every(item => item.id)).toBe(true);
@@ -61,6 +68,7 @@ test('adds, resizes, duplicates, and deletes a board', async ({ page }) => {
   await expect.poll(async () => (await snapshot(page)).items[0].len).toBe(48);
   expect((await snapshot(page)).store[0].length).toBe(48);
 
+  await openSectionContaining(page, '#duplicate');
   await page.click('#duplicate');
   await expect.poll(async () => (await snapshot(page)).items.length).toBe(2);
   const duplicated = await snapshot(page);
