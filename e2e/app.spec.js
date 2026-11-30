@@ -468,3 +468,53 @@ test('the Guide tool leaves a persistent parallel guide that sketches snap to', 
   await expect.poll(async () => (await page.evaluate(() => window.__w3d.snapshot())).items[0].guides).toBe(0);
   expect(problems).toEqual([]);
 });
+
+test('a circle can be sized exactly by typing right after drawing it', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await openSectionContaining(page, '#toolCircle');
+  await page.click('#toolCircle');
+  const center = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.4, 0.1));
+  const edge = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.2, 0.1));
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(edge.x, edge.y, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator('#sketchShapeDim')).toBeVisible();
+  await page.keyboard.type('2');
+  await page.keyboard.press('Enter');
+  const points = (await page.evaluate(() => window.__w3d.profilePoints(0)))[0].points;
+  expect(Math.hypot(points[1].x - points[0].x, points[1].z - points[0].z)).toBeCloseTo(1, 3);
+  expect(problems).toEqual([]);
+});
+
+test('right-click menu deletes, copies and pastes sketch regions and deletes guides', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await drawRectangle(page, 0, [-0.6, -0.6], [-0.2, 0.4]);
+  await openSectionContaining(page, '#toolSelect');
+  await page.click('#toolSelect');
+  const inside = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.4, 0.3));
+  const elsewhere = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.6, 0.3));
+  const profiles = async () => (await snapshot(page)).items[0].profiles;
+
+  await page.mouse.click(inside.x, inside.y, { button: 'right' });
+  await expect(page.locator('#ctxMenu')).toBeVisible();
+  await page.locator('#ctxMenu button', { hasText: 'Copy sketch' }).click();
+  await page.mouse.click(elsewhere.x, elsewhere.y, { button: 'right' });
+  await page.locator('#ctxMenu button', { hasText: 'Paste sketch here' }).click();
+  await expect.poll(profiles).toBe(2);
+
+  await page.mouse.click(inside.x, inside.y, { button: 'right' });
+  await page.locator('#ctxMenu button', { hasText: 'Delete sketch region' }).click();
+  await expect.poll(profiles).toBe(1);
+
+  const plain = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.8, 0.8));
+  await page.mouse.click(plain.x, plain.y, { button: 'right' });
+  await page.locator('#ctxMenu button', { hasText: 'Horizontal guide through here' }).click();
+  await expect.poll(async () => (await snapshot(page)).items[0].guides).toBe(1);
+  await page.mouse.click(plain.x, plain.y, { button: 'right' });
+  await page.locator('#ctxMenu button', { hasText: 'Delete guide line' }).click();
+  await expect.poll(async () => (await snapshot(page)).items[0].guides).toBe(0);
+  expect(problems).toEqual([]);
+});
