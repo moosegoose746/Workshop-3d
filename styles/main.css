@@ -49,3 +49,9 @@
 .dimension-card{left:72px}
 .sketch-live-constraints{top:70px;left:72px}
 .tool-bar{left:84px}.sketch-live-constraints{top:70px;left:84px;transform:none}.tool-bar .tb-count[hidden]{display:none}
+
+.tool-bar [hidden]{display:none!important}
+.tool-bar label{display:flex;align-items:center;gap:5px;font-size:12px;color:#c9d3dd}
+.tool-bar input{width:74px;min-height:28px;padding:2px 6px}
+.tb-fields{display:flex;gap:10px;flex-wrap:wrap}
+.axis-badge{padding:3px 8px;border-radius:6px;background:#2b3f55;border:1px solid #5aa0ff;color:#cfe3ff;font-size:11px;font-weight:700}

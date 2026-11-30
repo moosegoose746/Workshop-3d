@@ -586,3 +586,83 @@ test('undo clears the exact-size boxes and tool state left over from drawing', a
   await expect(page.locator('#sketchDimensions')).toBeHidden();
   expect(problems).toEqual([]);
 });
+
+async function selectFirstRegion(page, fraction) {
+  await page.click('#toolSelect');
+  const point = await page.evaluate(([x, z]) => window.__w3d.screenPointOnTop(0, x, z), fraction);
+  await page.mouse.click(point.x, point.y);
+  await expect.poll(async () => (await page.evaluate(() => window.__w3d.regionState())).selected?.profiles).toBe(1);
+}
+
+test('a finished sketch can be edited by typing values or dragging its handles', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await drawRectangle(page, 0, [-0.6, -0.6], [-0.2, 0.4]);
+  await selectFirstRegion(page, [-0.4, 0.2]);
+  await page.keyboard.press('e');
+  await expect(page.locator('#sketchEditLeft')).toBeVisible();
+  const before = (await page.evaluate(() => window.__w3d.profilePoints(0)))[0].points;
+  const width = Math.abs(before[2].x - before[0].x);
+
+  await page.fill('#sketchEditLeft', '10');
+  await page.press('#sketchEditLeft', 'Enter');
+  await expect.poll(async () => Math.min(...(await page.evaluate(() => window.__w3d.profilePoints(0)))[0].points.map(p => p.x))).toBeCloseTo(-8, 3);
+  await page.fill('#sketchEditW', '4');
+  await page.press('#sketchEditW', 'Enter');
+  await expect.poll(async () => {
+    const pts = (await page.evaluate(() => window.__w3d.profilePoints(0)))[0].points;
+    return Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x));
+  }).toBeCloseTo(4, 3);
+
+  const handles = await page.evaluate(() => window.__w3d.editHandles());
+  const corner = handles.find(h => h.id === 'v2');
+  await page.mouse.move(corner.x, corner.y);
+  await page.mouse.down();
+  await page.mouse.move(corner.x + 40, corner.y, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => {
+    const pts = (await page.evaluate(() => window.__w3d.profilePoints(0)))[0].points;
+    return Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x));
+  }).toBeGreaterThan(4.3);
+  expect(width).toBeGreaterThan(0);
+  expect((await snapshot(page)).items[0].profiles).toBe(1);
+  expect(problems).toEqual([]);
+});
+
+test('Offset makes a new outline inside or outside a sketch', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await drawRectangle(page, 0, [-0.6, -0.6], [-0.2, 0.4]);
+  await selectFirstRegion(page, [-0.4, 0.2]);
+  await page.keyboard.press('o');
+  await expect(page.locator('#offsetDistance')).toBeVisible();
+  await page.fill('#offsetDistance', '1/4');
+  await page.click('#offsetIn');
+  await page.click('#offsetApply');
+  await expect.poll(async () => (await snapshot(page)).items[0].profiles).toBe(2);
+  const [outer, inner] = (await page.evaluate(() => window.__w3d.profilePoints(0))).map(p => p.points);
+  const w = pts => Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x));
+  expect(w(inner)).toBeCloseTo(w(outer) - 0.5, 3);
+  await page.fill('#offsetDistance', '10');
+  await page.click('#offsetApply');
+  expect((await snapshot(page)).items[0].profiles).toBe(2);
+  await expect(page.locator('#sketchHint')).toContainText('collapses');
+  expect(problems).toEqual([]);
+});
+
+test('arrow keys lock the drawing axis and show a badge', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await page.click('#toolRect');
+  const a = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.6, -0.5));
+  const b = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.2, 0.4));
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 4 });
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#axisBadge')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#axisBadge')).toBeHidden();
+  await page.mouse.up();
+  expect(problems).toEqual([]);
+});
