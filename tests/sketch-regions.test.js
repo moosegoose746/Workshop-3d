@@ -92,3 +92,37 @@ test('invalid input is rejected', () => {
   assert.throws(() => computeFaceRegions({ ...face, profiles: [{ id: 'x', type: 'polygon', points: [{ x: 0, z: 0 }] }] }));
   assert.throws(() => computeFaceRegions({ ...face, profiles: [circle('c', 0, 0, 0)] }));
 });
+
+import { splitProfilesIntoRegions } from '../src/geometry/sketch-regions.js';
+import { shapeArea } from '../src/geometry/board-volume.js';
+
+test('splitProfilesIntoRegions turns each covered region into its own profile', () => {
+  let n = 0;
+  const idFactory = () => `new-${++n}`;
+  const profiles = [rect('a', -4, -1, 2, 1), rect('b', 0, -1, 6, 1)];
+  const regions = computeFaceRegions({ ...face, profiles });
+  const overlap = regions.find(region => region.profileIds.length === 2);
+  const split = splitProfilesIntoRegions({ ...face, profiles, faceSign: 1, targetKey: overlap.key, idFactory });
+  assert.equal(split.profiles.length, 3);
+  assert.ok(split.profiles.every(profile => profile.type === 'polygon' && profile.faceSign === 1));
+  const target = split.profiles.find(profile => profile.id === split.targetId);
+  assert.ok(near(shapeArea(target), 4));
+  assert.ok(near(split.profiles.reduce((sum, profile) => sum + shapeArea(profile), 0), 6 * 2 + 6 * 2 - 4));
+});
+
+test('a nested profile becomes a ring profile whose area excludes the hole', () => {
+  const profiles = [rect('a', -4, -2, 4, 2), rect('b', -1, -1, 1, 1)];
+  const regions = computeFaceRegions({ length: 36, width: 8, profiles });
+  const ring = regions.find(region => region.holes.length && region.profileIds.length === 1);
+  const split = splitProfilesIntoRegions({ length: 36, width: 8, profiles, faceSign: -1, targetKey: ring.key, idFactory: (() => { let i = 0; return () => `r${++i}`; })() });
+  const target = split.profiles.find(profile => profile.id === split.targetId);
+  assert.equal(target.holes.length, 1);
+  assert.ok(near(shapeArea(target), 32 - 4));
+});
+
+test('regions of profiles that already have holes are computed with those holes', () => {
+  const ringProfile = { ...rect('r', -4, -2, 4, 2), holes: [[{ x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: -1, z: 1 }]] };
+  const regions = computeFaceRegions({ length: 36, width: 8, profiles: [ringProfile] });
+  const covered = regions.find(region => region.profileIds.includes('r'));
+  assert.ok(near(covered.area, 28));
+});

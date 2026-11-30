@@ -36,6 +36,15 @@ export function profileToRing(profile, circleSegments = CIRCLE_SEGMENTS) {
   return toRing(points);
 }
 
+/** Closed rings for a profile: its outline first, then any holes (polygon profiles only). */
+export function profileToRings(profile, circleSegments = CIRCLE_SEGMENTS) {
+  const rings = [profileToRing(profile, circleSegments)];
+  if (profile.type !== 'circle') {
+    for (const hole of profile.holes || []) if (Array.isArray(hole) && hole.length >= 3) rings.push(toRing(hole));
+  }
+  return rings;
+}
+
 function ringArea(ring) {
   let twice = 0;
   for (let i = 0; i < ring.length - 1; i += 1) twice += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
@@ -79,7 +88,7 @@ export function computeFaceRegions({ length, width, profiles = [] } = {}) {
   let cells = [{ geometry: face, ids: [] }];
 
   for (const profile of profiles) {
-    const shape = [[profileToRing(profile)]];
+    const shape = [profileToRings(profile)];
     const next = [];
     for (const cell of cells) {
       const inside = polygonClipping.intersection(cell.geometry, shape);
@@ -127,4 +136,29 @@ export function findRegionAt(regions, point) {
     return region;
   }
   return null;
+}
+
+/**
+ * Replaces the given profiles on one board face with one polygon profile per region
+ * (regions covered by at least one profile; the bare face is not a profile). This is what
+ * lets Push/Pull act on a single region while the other regions stay as sketch profiles.
+ *
+ * @returns {{ profiles: object[], targetId: string|null }} The new profiles (new ids from
+ *   idFactory) and the id of the profile for the region with `targetKey`.
+ */
+export function splitProfilesIntoRegions({ length, width, profiles, faceSign, targetKey, idFactory }) {
+  const regions = computeFaceRegions({ length, width, profiles });
+  let targetId = null;
+  const split = [];
+  for (const region of regions) {
+    if (!region.profileIds.length) continue;
+    const id = idFactory();
+    if (region.key === targetKey) targetId = id;
+    split.push({
+      id, type: 'polygon', faceSign,
+      points: region.outer.map(({ x, z }) => ({ x, z })),
+      ...(region.holes.length ? { holes: region.holes.map(hole => hole.map(({ x, z }) => ({ x, z }))) } : {})
+    });
+  }
+  return { profiles: split, targetId };
 }

@@ -130,6 +130,10 @@ export function validateProject(project) {
         if (profile.points.length < minPoints || profile.points.some(p => !isRecord(p) || !finite(p.x) || !finite(p.z))) {
           errors.push(`Invalid sketch profile points on component: ${component.id}`);
         }
+        if (profile.holes !== undefined && (!Array.isArray(profile.holes) || profile.holes.some(hole =>
+          !Array.isArray(hole) || hole.length < 3 || hole.some(p => !isRecord(p) || !finite(p.x) || !finite(p.z))))) {
+          errors.push(`Invalid sketch profile holes on component: ${component.id}`);
+        }
       }
       for (const feature of geometry.features || []) {
         if (!isRecord(feature) || !nonEmpty(feature.id) ||

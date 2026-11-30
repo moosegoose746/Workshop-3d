@@ -7,7 +7,7 @@ const featureEvaluator = new Evaluator();
 featureEvaluator.useGroups = false;
 featureEvaluator.useCDTClipping = true;
 
-export function profileToShape(profile){const shape=new THREE.Shape(),points=profile.points||[];if(profile.type==='circle'){const center=points[0],radius=Math.hypot(points[1].x-center.x,points[1].z-center.z);shape.absarc(center.x,-center.z,radius,0,Math.PI*2,false);shape.closePath();return shape}if(points.length<3)throw new Error('A closed sketch profile needs at least three points.');shape.moveTo(points[0].x,-points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,-points[i].z);shape.closePath();return shape}
+export function profileToShape(profile){const shape=new THREE.Shape(),points=profile.points||[];if(profile.type==='circle'){const center=points[0],radius=Math.hypot(points[1].x-center.x,points[1].z-center.z);shape.absarc(center.x,-center.z,radius,0,Math.PI*2,false);shape.closePath();return shape}if(points.length<3)throw new Error('A closed sketch profile needs at least three points.');shape.moveTo(points[0].x,-points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,-points[i].z);shape.closePath();for(const hole of profile.holes||[]){if(!Array.isArray(hole)||hole.length<3)continue;const path=new THREE.Path();path.moveTo(hole[0].x,-hole[0].z);for(let i=1;i<hole.length;i++)path.lineTo(hole[i].x,-hole[i].z);path.closePath();shape.holes.push(path)}return shape}
 export function createBoardGeometry(d,cuts={left:0,right:0},sketchCuts=[],sketchProfiles=[],features=[]){
  const left=Number(cuts.left)||0,right=Number(cuts.right)||0;
  let geometry;

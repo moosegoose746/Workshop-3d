@@ -308,3 +308,32 @@ test('overlapping sketches split the face into regions that highlight and select
   await expect.poll(async () => (await regionState()).selected?.profiles).toBe(2);
   expect(problems).toEqual([]);
 });
+
+test('Push/Pull on a selected region cuts only that region', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await drawRectangle(page, 0, [-0.6, -0.5], [0.2, 0.5]);
+  await drawRectangle(page, 0, [-0.2, -0.5], [0.6, 0.5]);
+  await openSectionContaining(page, '#toolSelect');
+  await page.click('#toolSelect');
+  const volumeBefore = await numberFrom(page.locator('#volume'));
+
+  const overlap = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0, 0));
+  await page.mouse.move(overlap.x, overlap.y);
+  await expect.poll(async () => (await page.evaluate(() => window.__w3d.regionState())).hover?.profiles).toBe(2);
+  await page.mouse.click(overlap.x, overlap.y);
+  await expect.poll(async () => (await page.evaluate(() => window.__w3d.regionState())).selected?.profiles).toBe(2);
+
+  await page.click('#toolPushPull');
+  await expect(page.locator('#featureApply')).toBeEnabled();
+  await page.click('#featureApply');
+
+  await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(1);
+  const after = await snapshot(page);
+  expect(after.items[0].profiles).toBe(3);
+  expect(after.store[0].profiles).toBe(3);
+  expect(after.store[0].features).toBe(1);
+  expect(await numberFrom(page.locator('#volume'))).toBeLessThan(volumeBefore);
+  await expect(page.locator('#toolPushPull')).toBeEnabled();
+  expect(problems).toEqual([]);
+});

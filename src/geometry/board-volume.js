@@ -6,9 +6,23 @@ const finite = value => typeof value === 'number' && Number.isFinite(value);
  * Anything malformed contributes zero area rather than throwing, because this is
  * used for approximate estimates.
  */
+const polygonAreaOf = points => {
+  if (!Array.isArray(points) || points.length < 3) return 0;
+  let twice = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const next = points[(i + 1) % points.length];
+    twice += points[i].x * next.z - next.x * points[i].z;
+  }
+  return finite(twice) ? Math.abs(twice) / 2 : 0;
+};
+
 export function shapeArea(shape) {
   const points = shape?.points;
   if (!Array.isArray(points)) return 0;
+  if (shape.type !== 'circle' && Array.isArray(shape.holes) && shape.holes.length) {
+    const holes = shape.holes.reduce((sum, hole) => sum + polygonAreaOf(hole), 0);
+    return Math.max(0, polygonAreaOf(points) - holes);
+  }
   if (shape.type === 'circle') {
     if (points.length < 2) return 0;
     const radius = Math.hypot(points[1].x - points[0].x, points[1].z - points[0].z);

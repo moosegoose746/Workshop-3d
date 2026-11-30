@@ -94,7 +94,10 @@ export function migrateV1ToV2(source, { idFactory, now = () => new Date().toISOS
           id: profile.id,
           type: profile.type,
           ...(profile.faceSign === undefined ? {} : { faceSign: profile.faceSign }),
-          points: profile.points.map(point => ({ x: Number(point.x), z: Number(point.z) }))
+          points: profile.points.map(point => ({ x: Number(point.x), z: Number(point.z) })),
+          ...(Array.isArray(profile.holes) && profile.holes.length
+            ? { holes: profile.holes.map(hole => hole.map(point => ({ x: Number(point.x), z: Number(point.z) }))) }
+            : {})
         })),
         features: structuredClone(Array.isArray(legacy.features) ? legacy.features : [])
       },
@@ -170,7 +173,10 @@ function validateV1Component(component, index) {
     !['circle', 'polygon'].includes(profile.type) ||
     (profile.faceSign !== undefined && ![-1, 1].includes(profile.faceSign)) ||
     !Array.isArray(profile.points) || profile.points.length < (profile.type === 'circle' ? 2 : 3) ||
-    profile.points.some(point => !isRecord(point) || !finiteNumber(point.x) || !finiteNumber(point.z)))) {
+    profile.points.some(point => !isRecord(point) || !finiteNumber(point.x) || !finiteNumber(point.z)) ||
+    (profile.holes !== undefined && (!Array.isArray(profile.holes) || profile.holes.some(hole =>
+      !Array.isArray(hole) || hole.length < 3 ||
+      hole.some(point => !isRecord(point) || !finiteNumber(point.x) || !finiteNumber(point.z))))))) {
     throw new Error(`Version 1 component ${index + 1} has invalid sketch profiles.`);
   }
   const features = component.features ?? [];
