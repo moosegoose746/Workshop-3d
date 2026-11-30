@@ -76,6 +76,9 @@ export function syncLegacyItemsToProject(
       const sketchProfiles = item.sketchProfiles === undefined
         ? structuredClone(component.geometry.sketchProfiles || [])
         : structuredClone(item.sketchProfiles);
+      const guides = item.guides === undefined
+        ? structuredClone(component.geometry.guides || [])
+        : structuredClone(item.guides);
       const features = item.features === undefined
         ? structuredClone(component.geometry.features || [])
         : structuredClone(item.features);
@@ -93,7 +96,8 @@ export function syncLegacyItemsToProject(
       component.geometry = {
         endCuts, throughCuts,
         ...(item.sketchProfiles !== undefined || component.geometry.sketchProfiles !== undefined ? { sketchProfiles } : {}),
-        ...(item.features !== undefined || component.geometry.features !== undefined ? { features } : {})
+        ...(item.features !== undefined || component.geometry.features !== undefined ? { features } : {}),
+        ...(item.guides !== undefined || component.geometry.guides !== undefined ? { guides } : {})
       };
       component.layout = {
         marks: layoutMarks, face, measuringFrom: item.layoutFrom === 'right' ? 'right' : 'left'

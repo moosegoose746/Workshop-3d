@@ -439,3 +439,32 @@ test('the Measure tool reports the distance between two snapped points', async (
   await expect(page.locator('#sketchReadout')).toContainText('Measured');
   expect(problems).toEqual([]);
 });
+
+test('the Guide tool leaves a persistent parallel guide that sketches snap to', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await openSectionContaining(page, '#toolGuide');
+  await page.click('#toolGuide');
+  const onEdge = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.3, -1));
+  await page.mouse.move(onEdge.x, onEdge.y);
+  await page.mouse.click(onEdge.x, onEdge.y);
+  await expect(page.locator('#guideOffset')).toBeVisible();
+  await page.fill('#guideOffset', '1');
+  await page.press('#guideOffset', 'Enter');
+  await expect.poll(async () => (await page.evaluate(() => window.__w3d.snapshot())).items[0].guides).toBe(1);
+  await expect(page.locator('#guideCount')).toContainText('1 guide');
+  const store = await page.evaluate(() => window.__w3d.snapshot());
+  expect(store.store[0].guides).toBe(1);
+
+  // A cursor near the guide line snaps onto it, for any tool.
+  const snapped = await page.evaluate(() => window.__w3d.snapAt(0, 5, -(window.__w3d.snapshot().items[0].width / 2) + 1.05));
+  expect(['guide', 'intersection']).toContain(snapped.kind);
+
+  // Clearing removes the guide.
+  await page.click('#toolCancel');
+  await openSectionContaining(page, '#clearGuides');
+  await expect(page.locator('#clearGuides')).toBeEnabled();
+  await page.click('#clearGuides');
+  await expect.poll(async () => (await page.evaluate(() => window.__w3d.snapshot())).items[0].guides).toBe(0);
+  expect(problems).toEqual([]);
+});

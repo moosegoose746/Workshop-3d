@@ -41,9 +41,10 @@ function outlineOf(shape) {
  * @param {Array} [options.shapes] Sketch profiles / legacy cuts ({type, points, holes?}).
  * @param {string[]} [options.excludeIds] Profile ids to leave out (e.g. the one being moved).
  * @param {Array} [options.inProgress] Points of the line/arc currently being drawn.
+ * @param {Array} [options.guides] Persistent guides (see guides.js): points and unbounded lines.
  */
-export function buildReferences({ dims, shapes = [], excludeIds = [], inProgress = [] }) {
-  const hx = dims.x / 2, hz = dims.z / 2, points = [], segments = [];
+export function buildReferences({ dims, shapes = [], excludeIds = [], inProgress = [], guides = [] }) {
+  const hx = dims.x / 2, hz = dims.z / 2, points = [], segments = [], lines = [];
   const addPoint = (x, z, kind, priority = 1) => points.push({ x, z, kind, priority });
   addPoint(-hx, -hz, 'corner', 0); addPoint(hx, -hz, 'corner', 0);
   addPoint(hx, hz, 'corner', 0); addPoint(-hx, hz, 'corner', 0);
@@ -76,7 +77,53 @@ export function buildReferences({ dims, shapes = [], excludeIds = [], inProgress
     addPoint((a.x + b.x) / 2, (a.z + b.z) / 2, 'midpoint');
     segments.push({ a, b });
   }
-  return { points, segments };
+  const unitLines = [];
+  for (const guide of guides) {
+    if (guide?.type === 'point') addPoint(guide.point.x, guide.point.z, 'guide', 0);
+    else if (guide?.type === 'line') {
+      const length = Math.hypot(guide.direction.x, guide.direction.z);
+      if (length > 1e-9) unitLines.push({ point: guide.point, direction: { x: guide.direction.x / length, z: guide.direction.z / length } });
+    }
+  }
+  lines.push(...unitLines);
+  // Where guide lines cross outlines (or each other) is a point you can snap to.
+  for (const line of unitLines) {
+    for (const seg of segments) {
+      const hit = intersectLineSegment(line, seg);
+      if (hit) addPoint(hit.x, hit.z, 'intersection', 0);
+    }
+  }
+  for (let i = 0; i < unitLines.length; i += 1) {
+    for (let j = i + 1; j < unitLines.length; j += 1) {
+      const hit = intersectLines(unitLines[i], unitLines[j]);
+      if (hit) addPoint(hit.x, hit.z, 'intersection', 0);
+    }
+  }
+  return { points, segments, lines };
+}
+
+function intersectLines(l1, l2) {
+  const cross = l1.direction.x * l2.direction.z - l1.direction.z * l2.direction.x;
+  if (Math.abs(cross) < 1e-9) return null;
+  const dx = l2.point.x - l1.point.x, dz = l2.point.z - l1.point.z;
+  const t = (dx * l2.direction.z - dz * l2.direction.x) / cross;
+  return { x: l1.point.x + l1.direction.x * t, z: l1.point.z + l1.direction.z * t };
+}
+
+function intersectLineSegment(line, seg) {
+  const sx = seg.b.x - seg.a.x, sz = seg.b.z - seg.a.z;
+  const cross = line.direction.x * sz - line.direction.z * sx;
+  if (Math.abs(cross) < 1e-9) return null;
+  const dx = seg.a.x - line.point.x, dz = seg.a.z - line.point.z;
+  const u = (dx * line.direction.z - dz * line.direction.x) / cross;
+  if (u < -1e-9 || u > 1 + 1e-9) return null;
+  return { x: seg.a.x + sx * u, z: seg.a.z + sz * u };
+}
+
+function nearestOnLine(p, line) {
+  const t = (p.x - line.point.x) * line.direction.x + (p.z - line.point.z) * line.direction.z;
+  const x = line.point.x + line.direction.x * t, z = line.point.z + line.direction.z * t;
+  return { x, z, dist: Math.hypot(p.x - x, p.z - z) };
 }
 
 function nearestOnSegment(p, seg) {
@@ -98,11 +145,20 @@ function bestPoint(p, refs, limit) {
   return best;
 }
 
+/** Nearest outline edge or guide line within limit. Guide lines win ties. The segment is reported
+ *  so tools can build parallel guides from it. */
 function bestEdge(p, refs, limit) {
   let best = null, bestDist = limit;
   for (const seg of refs.segments) {
     const hit = nearestOnSegment(p, seg);
-    if (hit && hit.dist < bestDist) { bestDist = hit.dist; best = hit; }
+    if (hit && hit.dist < bestDist) { bestDist = hit.dist; best = { ...hit, kind: 'edge', segment: { a: seg.a, b: seg.b } }; }
+  }
+  for (const line of refs.lines || []) {
+    const hit = nearestOnLine(p, line);
+    if (hit.dist <= bestDist) {
+      bestDist = hit.dist;
+      best = { ...hit, kind: 'guide', segment: { a: line.point, b: { x: line.point.x + line.direction.x, z: line.point.z + line.direction.z } } };
+    }
   }
   return best;
 }
@@ -120,7 +176,7 @@ export function findSnap(point, refs, limits = {}) {
   const hit = bestPoint(point, refs, lim.point);
   if (hit) return { point: { x: hit.x, z: hit.z }, kind: hit.kind, guides: [] };
   const edge = bestEdge(point, refs, lim.edge);
-  if (edge) return { point: { x: edge.x, z: edge.z }, kind: 'edge', guides: [] };
+  if (edge) return { point: { x: edge.x, z: edge.z }, kind: edge.kind, guides: [], segment: edge.segment };
 
   let alignX = null, alignZ = null;
   for (const ref of refs.points) {
@@ -165,9 +221,15 @@ export function findMovingSnap(movingPoints, refs, limits = {}) {
   }
 
   let edge = null, edgeDist = lim.edge;
-  for (const p of movingPoints) for (const seg of refs.segments) {
-    const hit = nearestOnSegment(p, seg);
-    if (hit && hit.dist < edgeDist) { edgeDist = hit.dist; edge = { dx: hit.x - p.x, dz: hit.z - p.z, target: { x: hit.x, z: hit.z, kind: 'edge', guides: [] } }; }
+  for (const p of movingPoints) {
+    for (const seg of refs.segments) {
+      const hit = nearestOnSegment(p, seg);
+      if (hit && hit.dist < edgeDist) { edgeDist = hit.dist; edge = { dx: hit.x - p.x, dz: hit.z - p.z, target: { x: hit.x, z: hit.z, kind: 'edge', guides: [] } }; }
+    }
+    for (const line of refs.lines || []) {
+      const hit = nearestOnLine(p, line);
+      if (hit.dist <= edgeDist) { edgeDist = hit.dist; edge = { dx: hit.x - p.x, dz: hit.z - p.z, target: { x: hit.x, z: hit.z, kind: 'guide', guides: [] } }; }
+    }
   }
   return edge;
 }

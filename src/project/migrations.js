@@ -1,4 +1,5 @@
 import { assertValidProject } from './project-model.js';
+import { isValidGuide, normalizeGuide } from '../geometry/guides.js';
 
 const FORMAT = 'Workshop3D';
 const DEFAULT_COLOR = 0xb9824e;
@@ -99,7 +100,8 @@ export function migrateV1ToV2(source, { idFactory, now = () => new Date().toISOS
             ? { holes: profile.holes.map(hole => hole.map(point => ({ x: Number(point.x), z: Number(point.z) }))) }
             : {})
         })),
-        features: structuredClone(Array.isArray(legacy.features) ? legacy.features : [])
+        features: structuredClone(Array.isArray(legacy.features) ? legacy.features : []),
+        ...(Array.isArray(legacy.guides) && legacy.guides.length ? { guides: legacy.guides.map(normalizeGuide) } : {})
       },
       layout: {
         marks,
@@ -178,6 +180,9 @@ function validateV1Component(component, index) {
       !Array.isArray(hole) || hole.length < 3 ||
       hole.some(point => !isRecord(point) || !finiteNumber(point.x) || !finiteNumber(point.z))))))) {
     throw new Error(`Version 1 component ${index + 1} has invalid sketch profiles.`);
+  }
+  if (component.guides !== undefined && (!Array.isArray(component.guides) || component.guides.some(guide => !isValidGuide(guide)))) {
+    throw new Error(`Version 1 component ${index + 1} has invalid guides.`);
   }
   const features = component.features ?? [];
   if (!Array.isArray(features) || features.some(feature =>

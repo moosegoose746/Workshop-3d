@@ -90,6 +90,7 @@ export function projectComponentToLegacyItem(component, material) {
     })),
     sketchProfiles: structuredClone(component.geometry?.sketchProfiles || []),
     features: structuredClone(component.geometry?.features || []),
+    guides: structuredClone(component.geometry?.guides || []),
     position: [...component.transform.position],
     quaternion: [...component.transform.quaternion],
     layoutMarks: (layout.marks || []).map(mark => ({

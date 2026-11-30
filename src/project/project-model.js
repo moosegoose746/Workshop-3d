@@ -1,3 +1,5 @@
+import { isValidGuide } from '../geometry/guides.js';
+
 const FORMAT = 'Workshop3D';
 const SCHEMA_VERSION = 2;
 const DEFAULT_COLOR = 0xb9824e;
@@ -116,7 +118,8 @@ export function validateProject(project) {
         !['left', 'right'].every(k => finite(geometry.endCuts[k]) && geometry.endCuts[k] >= 0 && geometry.endCuts[k] <= 60) ||
         !Array.isArray(geometry.throughCuts) ||
         (geometry.sketchProfiles !== undefined && !Array.isArray(geometry.sketchProfiles)) ||
-        (geometry.features !== undefined && !Array.isArray(geometry.features))) {
+        (geometry.features !== undefined && !Array.isArray(geometry.features)) ||
+        (geometry.guides !== undefined && !Array.isArray(geometry.guides))) {
       errors.push(`Invalid component geometry: ${component.id || '(unknown)'}`);
     } else {
       for (const profile of geometry.sketchProfiles || []) {
@@ -134,6 +137,13 @@ export function validateProject(project) {
           !Array.isArray(hole) || hole.length < 3 || hole.some(p => !isRecord(p) || !finite(p.x) || !finite(p.z))))) {
           errors.push(`Invalid sketch profile holes on component: ${component.id}`);
         }
+      }
+      for (const guide of geometry.guides || []) {
+        if (!isValidGuide(guide)) {
+          errors.push(`Invalid guide on component: ${component.id}`);
+          continue;
+        }
+        addId(guide.id, 'Guide');
       }
       for (const feature of geometry.features || []) {
         if (!isRecord(feature) || !nonEmpty(feature.id) ||
