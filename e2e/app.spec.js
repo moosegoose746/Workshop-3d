@@ -36,11 +36,31 @@ async function resizeSelected(page, length) {
   await page.click('#applyDimensions');
 }
 
-// Some controls live in collapsed sections of the side panel; open the section like a user would.
+// Some controls live in collapsed sections of the side panel; open every enclosing section like a user would.
 async function openSectionContaining(page, selector) {
-  const section = page.locator('details:has(' + selector + ')').last();
-  if (!(await section.evaluate(element => element.open))) await section.locator('> summary').click();
+  await page.locator(selector).evaluate(element => {
+    for (let node = element.closest('details'); node; node = node.parentElement?.closest('details')) node.open = true;
+  });
   await expect(page.locator(selector)).toBeVisible();
+}
+
+async function drawRectangle(page, index, from, to) {
+  await openSectionContaining(page, '#toolRect');
+  await page.click('#toolRect');
+  const start = await page.evaluate(([i, x, z]) => window.__w3d.screenPointOnTop(i, x, z), [index, ...from]);
+  const end = await page.evaluate(([i, x, z]) => window.__w3d.screenPointOnTop(i, x, z), [index, ...to]);
+  const before = (await snapshot(page)).items[index].profiles;
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2, { steps: 4 });
+  await page.mouse.move(end.x, end.y, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => (await snapshot(page)).items[index].profiles).toBe(before + 1);
+  await page.click('#confirmSketchDimensions');
+}
+
+async function selectBoard(page, index, { additive = false } = {}) {
+  await page.locator('#parts .part').nth(index).click(additive ? { modifiers: ['Control'] } : {});
 }
 
 function expectStoreMatchesItems(snap) {
@@ -138,17 +158,7 @@ test('sketching a rectangle and cutting it removes volume', async ({ page }) => 
   await addBoard(page);
   const volumeBefore = await numberFrom(page.locator('#volume'));
 
-  await page.click('#toolRect');
-  const start = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.5, -0.4));
-  const end = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.5, 0.4));
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2, { steps: 4 });
-  await page.mouse.move(end.x, end.y, { steps: 4 });
-  await page.mouse.up();
-
-  await expect.poll(async () => (await snapshot(page)).items[0].profiles).toBe(1);
-  await page.click('#confirmSketchDimensions');
+  await drawRectangle(page, 0, [-0.5, -0.4], [0.5, 0.4]);
 
   await expect(page.locator('#toolPushPull')).toBeEnabled();
   await page.click('#toolPushPull');
@@ -160,5 +170,112 @@ test('sketching a rectangle and cutting it removes volume', async ({ page }) => 
   expect(after.store[0].features).toBe(1);
   expect(after.store[0].profiles).toBe(1);
   expect(await numberFrom(page.locator('#volume'))).toBeLessThan(volumeBefore);
+  expect(problems).toEqual([]);
+});
+
+test('duplicating a sketched board gives the copy its own sketch data', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await drawRectangle(page, 0, [-0.5, -0.4], [0.5, 0.4]);
+  await expect.poll(async () => (await snapshot(page)).items[0].profiles).toBe(1);
+
+  await openSectionContaining(page, '#duplicate');
+  await page.click('#duplicate');
+  await expect.poll(async () => (await snapshot(page)).items.length).toBe(2);
+  const duplicated = await snapshot(page);
+  expectStoreMatchesItems(duplicated); // fails if the copy could not be registered (ID collisions)
+  expect(duplicated.items.map(item => item.profiles)).toEqual([1, 1]);
+  expect(duplicated.store.map(component => component.profiles)).toEqual([1, 1]);
+
+  // Regression: sketching on the copy must not add a profile to the original board.
+  await openSectionContaining(page, '#frame');
+  await page.click('#frame');
+  await drawRectangle(page, 1, [-0.4, -0.3], [0.4, 0.3]);
+  await expect.poll(async () => (await snapshot(page)).items[1].profiles).toBe(2);
+  const after = await snapshot(page);
+  expect(after.items[0].profiles).toBe(1);
+  expect(after.items[1].profiles).toBe(2);
+  expect(after.store.map(component => component.profiles)).toEqual([1, 2]);
+  expect(problems).toEqual([]);
+});
+
+test('a rectangular pattern repeats the sketch and one cut removes all instances', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  const volumeBefore = await numberFrom(page.locator('#volume'));
+  await drawRectangle(page, 0, [-0.8, -0.4], [-0.6, 0.4]);
+
+  await page.click('#toolPatternCut');
+  await page.fill('#repeatCount', '3');
+  await page.fill('#repeatSpacing', '6');
+  await expect(page.locator('#repeatApply')).toBeEnabled();
+  await page.click('#repeatApply');
+  await expect.poll(async () => (await snapshot(page)).items[0].profiles).toBe(3);
+  expect((await snapshot(page)).store[0].profiles).toBe(3);
+
+  await expect(page.locator('#toolPushPull')).toBeEnabled();
+  await page.click('#toolPushPull');
+  await expect(page.locator('#featureApply')).toBeEnabled();
+  await page.click('#featureApply');
+  await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(1);
+  const after = await snapshot(page);
+  expect(after.store[0].features).toBe(1);
+  expect(after.store[0].profiles).toBe(3);
+  expect(await numberFrom(page.locator('#volume'))).toBeLessThan(volumeBefore);
+  expect(problems).toEqual([]);
+});
+
+test('layout marks are recorded and survive duplicating the board', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await openSectionContaining(page, '#pickMarkFace');
+  await page.click('#pickMarkFace');
+  const nearEnd = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.9, 0));
+  await page.mouse.click(nearEnd.x, nearEnd.y);
+  await page.fill('#layoutMarkAt', '12');
+  await page.click('#addLayoutMark');
+  await expect.poll(async () => (await snapshot(page)).items[0].marks).toBe(1);
+  expect((await snapshot(page)).store[0].marks).toBe(1);
+
+  await openSectionContaining(page, '#duplicate');
+  await page.click('#duplicate');
+  await expect.poll(async () => (await snapshot(page)).items.length).toBe(2);
+  const duplicated = await snapshot(page);
+  expectStoreMatchesItems(duplicated); // fails if mark IDs collided
+  expect(duplicated.items.map(item => item.marks)).toEqual([1, 1]);
+  expect(duplicated.store.map(component => component.marks)).toEqual([1, 1]);
+  expect(problems).toEqual([]);
+});
+
+test('grouping, duplicating a group, and ungrouping keep the store in sync', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await addBoard(page);
+  await selectBoard(page, 0);
+  await selectBoard(page, 1, { additive: true });
+  await openSectionContaining(page, '#groupSelected');
+  await expect(page.locator('#groupSelected')).toBeEnabled();
+  await page.click('#groupSelected');
+
+  await expect.poll(async () => (await snapshot(page)).items.every(item => item.groupId)).toBe(true);
+  const grouped = await snapshot(page);
+  expect(grouped.groups).toBe(1);
+  expect(new Set(grouped.store.map(component => component.groupId)).size).toBe(1);
+  expect(grouped.store.every(component => component.groupId)).toBe(true);
+
+  await expect(page.locator('#duplicateGroup')).toBeEnabled();
+  await page.click('#duplicateGroup');
+  await expect.poll(async () => (await snapshot(page)).items.length).toBe(4);
+  const duplicated = await snapshot(page);
+  expectStoreMatchesItems(duplicated);
+  expect(duplicated.groups).toBe(2);
+
+  await expect(page.locator('#ungroupSelected')).toBeEnabled();
+  await page.click('#ungroupSelected');
+  await expect.poll(async () => (await snapshot(page)).items.filter(item => !item.groupId).length).toBe(2);
+  const ungrouped = await snapshot(page);
+  expectStoreMatchesItems(ungrouped);
+  expect(ungrouped.groups).toBe(1);
+  expect(ungrouped.store.filter(component => !component.groupId)).toHaveLength(2);
   expect(problems).toEqual([]);
 });
