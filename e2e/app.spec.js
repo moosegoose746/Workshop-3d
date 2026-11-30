@@ -787,5 +787,17 @@ test('Joinery cuts the face you click on', async ({ page }) => {
   await page.mouse.click(edge.x, edge.y);
   await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(1);
   expect(await page.evaluate(() => window.__w3d.probeSolid(0, 4 - 0.1, 0, 2.7))).toBe(false);
+  // the board stays selected and the tool stays active so more joints can follow
+  await expect(page.locator('#joineryTools')).toBeVisible();
+  await page.mouse.click(top.x, top.y);
+  await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(2);
+  await expect(page.locator('#joineryTools')).toBeVisible();
+  // clicking empty space neither deselects the board nor leaves the tool
+  const box = await page.locator('#viewport canvas').first().boundingBox();
+  await page.mouse.click(box.x + box.width - 12, box.y + box.height - 12);
+  await expect(page.locator('#joineryTools')).toBeVisible();
+  await expect(page.locator('#sketchHint')).toContainText('Click a face');
+  await page.mouse.click(top.x, top.y);
+  await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(3);
   expect(problems).toEqual([]);
 });
