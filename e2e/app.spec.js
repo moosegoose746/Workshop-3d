@@ -432,12 +432,12 @@ test('the Measure tool reports the distance between two snapped points', async (
   await page.mouse.move(from.x, from.y);
   await page.mouse.click(from.x, from.y);
   await page.mouse.move(to.x, to.y, { steps: 4 });
-  await expect(page.locator('#sketchReadout')).toContainText('Measuring');
+  await expect(page.locator('#sketchHint')).toContainText('Measuring');
   await page.mouse.click(to.x, to.y);
   await expect.poll(async () => (await page.evaluate(() => window.__w3d.measureState())).distance).toBeGreaterThan(15);
   const state = await page.evaluate(() => window.__w3d.measureState());
   expect(state.distance).toBeLessThan(21);
-  await expect(page.locator('#sketchReadout')).toContainText('Measured');
+  await expect(page.locator('#sketchHint')).toContainText('Measured');
   expect(problems).toEqual([]);
 });
 
