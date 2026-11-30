@@ -71,7 +71,7 @@ test('aligning in both axes reports two guides and snaps to the intersection', (
 
 test('findMovingSnap aligns a moving rectangle to a reference without moving the other axis', () => {
   const refs = buildReferences({ dims, shapes: [rect('a', -4, -1, 2, 1)] });
-  const moving = [{ x: 7.05, z: 1.9 }, { x: 9, z: 1.9 }, { x: 9, z: 2.4 }, { x: 7.05, z: 2.4 }];
+  const moving = [{ x: 7.05, z: 1.9 }, { x: 9.4, z: 1.9 }, { x: 9.4, z: 2.4 }, { x: 7.05, z: 2.4 }];
   const refsB = buildReferences({ dims, shapes: [rect('a', 7, -1, 8, 1)] });
   const snap = findMovingSnap(moving, refsB);
   assert.equal(snap.target.kind, 'align');
@@ -96,4 +96,15 @@ test('edgeDistances reports clearance to each board edge', () => {
 test('measureBetween gives offsets and straight-line distance', () => {
   const m = measureBetween({ x: 0, z: 0 }, { x: 3, z: 4 });
   assert.deepEqual([m.dx, m.dz, m.distance], [3, 4, 5]);
+});
+
+test('a moving rectangle snaps its center to the board center and its side midpoints to edge midpoints', () => {
+  const refs = buildReferences({ dims });
+  const centered = findMovingSnap([{ x: -3, z: -1 }, { x: 3.1, z: -1 }, { x: 3.1, z: 1.16 }, { x: -3, z: 1.16 }], refs);
+  assert.equal(centered.target.kind, 'center');
+  assert.ok(near(centered.dx, -0.05) && near(centered.dz, -0.08));
+  // top side midpoint lands on the midpoint of the board's top edge (z = -2.75)
+  const edgeMid = findMovingSnap([{ x: -2, z: -2.7 }, { x: 2.1, z: -2.7 }, { x: 2.1, z: -1 }, { x: -2, z: -1 }], refs);
+  assert.equal(edgeMid.target.kind, 'midpoint');
+  assert.ok(near(edgeMid.dx, -0.05) && near(edgeMid.dz, -0.05));
 });

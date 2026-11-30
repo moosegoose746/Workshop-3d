@@ -27,6 +27,7 @@ const numberFrom = async locator => parseFloat((await locator.textContent()).rep
 
 async function addBoard(page) {
   const before = (await snapshot(page)).items.length;
+  await page.locator('#add').evaluate(element => { element.closest('details').open = true; });
   await page.click('#add');
   await expect.poll(async () => (await snapshot(page)).items.length).toBe(before + 1);
 }
@@ -443,8 +444,7 @@ test('the Measure tool reports the distance between two snapped points', async (
 test('the Guide tool leaves a persistent parallel guide that sketches snap to', async ({ page }) => {
   const problems = await openApp(page);
   await addBoard(page);
-  await openSectionContaining(page, '#toolGuide');
-  await page.click('#toolGuide');
+    await page.click('#toolGuide');
   const onEdge = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.3, -1));
   await page.mouse.move(onEdge.x, onEdge.y);
   await page.mouse.click(onEdge.x, onEdge.y);
@@ -461,8 +461,6 @@ test('the Guide tool leaves a persistent parallel guide that sketches snap to', 
   expect(['guide', 'intersection']).toContain(snapped.kind);
 
   // Clearing removes the guide.
-  await page.click('#toolCancel');
-  await openSectionContaining(page, '#clearGuides');
   await expect(page.locator('#clearGuides')).toBeEnabled();
   await page.click('#clearGuides');
   await expect.poll(async () => (await page.evaluate(() => window.__w3d.snapshot())).items[0].guides).toBe(0);
@@ -522,8 +520,7 @@ test('right-click menu deletes, copies and pastes sketch regions and deletes gui
 test('the Dimension tool pins a measurement that stays, hides, and can be deleted', async ({ page }) => {
   const problems = await openApp(page);
   await addBoard(page);
-  await openSectionContaining(page, '#toolDimension');
-  await page.click('#toolDimension');
+    await page.click('#toolDimension');
   const a = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.6, -0.8));
   const b = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.4, -0.8));
   const side = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.0, -0.3));
@@ -534,8 +531,6 @@ test('the Dimension tool pins a measurement that stays, hides, and can be delete
   await expect.poll(async () => (await snapshot(page)).items[0].dims).toBe(1);
   expect((await snapshot(page)).store[0].dims).toBe(1);
   await expect(page.locator('#guideCount')).toContainText('1 dimension');
-  await page.click('#toolCancel');
-  await openSectionContaining(page, '#toggleDims');
   await page.click('#toggleDims');
   await expect(page.locator('#toggleDims')).toHaveText('Show dimensions');
   await page.click('#toggleDims');
@@ -547,10 +542,10 @@ test('the Dimension tool pins a measurement that stays, hides, and can be delete
 test('rectangles can be drawn from a corner or from the center', async ({ page }) => {
   const problems = await openApp(page);
   await addBoard(page);
-  await openSectionContaining(page, '#rectModeToggle');
-  await drawRectangle(page, 0, [-0.6, -0.5], [-0.3, 0.2]);
-  await page.click('#rectModeToggle');
-  await expect(page.locator('#rectModeToggle')).toContainText('center');
+    await drawRectangle(page, 0, [-0.6, -0.5], [-0.3, 0.2]);
+  await page.click('#toolRect');
+  await page.click('#rectCenter');
+  await expect(page.locator('#rectCenter')).toHaveClass(/active/);
   await drawRectangle(page, 0, [-0.6, -0.5], [-0.3, 0.2]);
   const [corner, center] = (await page.evaluate(() => window.__w3d.profilePoints(0))).map(profile => profile.points);
   const size = pts => [Math.abs(pts[2].x - pts[0].x), Math.abs(pts[2].z - pts[0].z)];

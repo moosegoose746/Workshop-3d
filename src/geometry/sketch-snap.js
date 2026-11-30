@@ -197,17 +197,31 @@ export function findSnap(point, refs, limits = {}) {
  * Tiers: point-to-point, then X/Z alignment of any moving point to a reference point, then edges.
  * @returns {{dx:number, dz:number, target:{x:number,z:number,kind:string,guides:object[]}}|null}
  */
+/** A moving outline's own snap handles: its corners, the midpoint of each side, and its center. */
+function snapHandles(points) {
+  if (points.length < 3) return points;
+  const handles = [...points];
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    handles.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
+  }
+  const xs = points.map(p => p.x), zs = points.map(p => p.z);
+  handles.push({ x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 });
+  return handles;
+}
+
 export function findMovingSnap(movingPoints, refs, limits = {}) {
   const lim = { ...DEFAULT_LIMITS, point: 0.24, edge: 0.14, ...limits };
+  const handles = snapHandles(movingPoints);
   let best = null, bestDist = lim.point;
-  for (const p of movingPoints) for (const ref of refs.points) {
+  for (const p of handles) for (const ref of refs.points) {
     const dist = Math.hypot(ref.x - p.x, ref.z - p.z);
     if (dist < bestDist) { bestDist = dist; best = { dx: ref.x - p.x, dz: ref.z - p.z, target: { x: ref.x, z: ref.z, kind: ref.kind, guides: [] } }; }
   }
   if (best) return best;
 
   let alignX = null, alignZ = null;
-  for (const p of movingPoints) for (const ref of refs.points) {
+  for (const p of handles) for (const ref of refs.points) {
     const dx = ref.x - p.x, dz = ref.z - p.z;
     if (Math.abs(dx) < lim.align && (!alignX || Math.abs(dx) < Math.abs(alignX.d))) alignX = { d: dx, ref, p };
     if (Math.abs(dz) < lim.align && (!alignZ || Math.abs(dz) < Math.abs(alignZ.d))) alignZ = { d: dz, ref, p };

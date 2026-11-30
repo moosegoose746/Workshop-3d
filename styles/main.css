@@ -8,3 +8,44 @@
 .tool-palette{flex-wrap:wrap;overflow:visible;align-content:flex-start}.tool-palette .palette-group{break-inside:avoid}
 .sketch-dimension-field[hidden]{display:none}.sketch-live-constraints{left:140px;max-width:calc(100% - 200px)}
 .ctx-menu{position:absolute;z-index:30;min-width:210px;padding:5px;display:flex;flex-direction:column;background:#161a20f7;border:1px solid #556270;border-radius:9px;box-shadow:0 8px 24px #000a}.ctx-menu[hidden]{display:none}.ctx-menu button{width:100%;min-height:30px;padding:5px 10px;text-align:left;background:transparent;border:0;border-radius:6px;color:#e6edf4;font-size:13px}.ctx-menu button:hover:not(:disabled){background:#38424f}.ctx-menu button:disabled{opacity:.4}.ctx-menu .ctx-head{font-size:11px;color:#9eabb8;opacity:1}.ctx-menu .ctx-danger{color:#ff9d8f}.ctx-sep{height:1px;margin:4px 2px;background:#3a444f}
+
+/* --- toolbar redesign --- */
+.tool-palette{flex-wrap:nowrap;overflow-y:auto;overflow-x:hidden}
+.tool-palette button{position:relative}
+.tool-palette button[data-key]::after{content:attr(data-key);position:absolute;top:2px;right:4px;font-size:9px;font-weight:700;color:#8793a0}
+.tool-palette button.active::after{color:#ffd9b0}
+.palette-divider{height:1px;margin:2px 4px;background:#3a444f;flex:none}
+.view-cluster{position:absolute;z-index:8;right:12px;bottom:12px;display:flex;gap:4px;padding:5px;background:#1d2025f2;border:1px solid #444c57;border-radius:10px;box-shadow:0 5px 18px #0008}
+.view-cluster button{min-width:40px;min-height:34px;padding:4px 9px;font-size:12px;border-color:transparent;background:transparent}
+.view-cluster button:hover{background:#343b45}
+.tool-bar{position:absolute;z-index:12;left:50%;top:64px;transform:translateX(-50%);max-width:calc(100% - 200px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:7px 10px;background:#161b22f5;border:1px solid #66839a;border-radius:10px;box-shadow:0 4px 16px #000a;pointer-events:auto}
+.tool-bar[hidden]{display:none}
+.tool-bar strong{color:#ffd9b0;font-size:13px}
+.tool-bar button{min-height:30px;padding:4px 10px;font-size:12px}
+.tool-bar .tb-hint{color:#c9d3dd;font-size:12px;max-width:360px}
+.tool-bar .tb-count{color:#9eabb8;font-size:11px}
+.tool-bar .tb-count:empty{display:none}
+.tool-bar #toolFinish:disabled{display:none}
+.tool-bar.select-mode strong,.tool-bar.select-mode #toolCancel{display:none}
+.tool-bar.select-mode:not(.flash) .tb-hint{display:none}
+.seg,.tb-group{display:flex;gap:0}
+.tb-group{gap:6px}
+.seg button{border-radius:0;border:1px solid #556270;background:#232a33}
+.seg button:first-child{border-radius:7px 0 0 7px}
+.seg button:last-child{border-radius:0 7px 7px 0;border-left:0}
+.seg button.active{background:#68482f;border-color:#b17a4e;color:#ffe1c0}
+.seg[hidden],.tb-group[hidden]{display:none}
+/* compact left sidebar */
+.project-panel{padding:10px 12px}
+.project-panel h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#c9a074}
+.tool-section>summary{font-size:13px;padding:9px 12px}
+.section-body{padding:8px 12px 12px}
+
+/* overlay layout: tool bar top-left beside the palette, notices along the bottom */
+.tool-bar{left:72px;top:12px;transform:none;max-width:calc(100% - 90px)}
+.tool-bar.select-mode{top:64px}
+.overlay{display:none}
+.snap-notice{left:72px;top:auto;bottom:12px;max-width:min(420px,calc(100% - 330px))}
+.dimension-card{left:72px}
+.sketch-live-constraints{top:70px;left:72px}
+.tool-bar{left:84px}.sketch-live-constraints{top:70px;left:84px;transform:none}.tool-bar .tb-count[hidden]{display:none}
