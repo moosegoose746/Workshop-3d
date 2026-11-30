@@ -279,3 +279,32 @@ test('grouping, duplicating a group, and ungrouping keep the store in sync', asy
   expect(ungrouped.store.filter(component => !component.groupId)).toHaveLength(2);
   expect(problems).toEqual([]);
 });
+
+test('overlapping sketches split the face into regions that highlight and select', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await drawRectangle(page, 0, [-0.6, -0.5], [0.2, 0.5]);
+  await drawRectangle(page, 0, [-0.2, -0.5], [0.6, 0.5]);
+  await openSectionContaining(page, '#toolSelect');
+  await page.click('#toolSelect');
+
+  const regionState = () => page.evaluate(() => window.__w3d.regionState());
+  const overlap = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0, 0));
+  const onlyFirst = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.4, 0));
+  const plainFace = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.9, 0));
+
+  await page.mouse.move(overlap.x, overlap.y);
+  await expect.poll(async () => (await regionState()).hover?.profiles).toBe(2);
+  expect((await regionState()).total).toBe(4);
+
+  await page.mouse.move(onlyFirst.x, onlyFirst.y);
+  await expect.poll(async () => (await regionState()).hover?.profiles).toBe(1);
+
+  await page.mouse.move(plainFace.x, plainFace.y);
+  await expect.poll(async () => (await regionState()).hover?.profiles).toBe(0);
+  expect((await regionState()).hover.holes).toBe(1);
+
+  await page.mouse.click(overlap.x, overlap.y);
+  await expect.poll(async () => (await regionState()).selected?.profiles).toBe(2);
+  expect(problems).toEqual([]);
+});
