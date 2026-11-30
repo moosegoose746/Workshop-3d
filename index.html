@@ -153,6 +153,7 @@ function saveProjectFile(){
 function disposeProjectMesh(mesh){
  mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else{o.material.map?.dispose();o.material.dispose()}}});
 }
+function resetTransientToolUi(){try{document.getElementById('toolCancel').click()}catch(err){/* tool state is being discarded anyway */}hideShapeDim();document.getElementById('sketchDimensions').hidden=true;document.getElementById('pushPullPanel').hidden=true;document.getElementById('repeatPanel').hidden=true;closeCtx();document.querySelectorAll('.tool-palette button').forEach(btn=>btn.classList.remove('active'));document.getElementById('toolSelect').classList.add('active')}
 function loadProjectData(data,options={}){
  if(!data||data.format!=='Workshop3D'||data.version!==1||!Array.isArray(data.components))throw new Error('This is not a supported Workshop 3D project file.');
  for(const c of data.components){
@@ -165,7 +166,7 @@ function loadProjectData(data,options={}){
  if(!options.history&&projectIsDirty()&&!confirm('This project has unsaved changes. Replace it with the project you are opening?'))return false;
  if(typeof stopAttachMode==='function'&&attachStage!=='off')stopAttachMode();
  if(typeof clearDivisionPreview==='function')clearDivisionPreview();
- transform.detach();items.forEach(it=>{scene.remove(it.mesh);disposeProjectMesh(it.mesh)});items.splice(0,items.length);
+ resetTransientToolUi();transform.detach();items.forEach(it=>{scene.remove(it.mesh);disposeProjectMesh(it.mesh)});items.splice(0,items.length);
  selected=null;selectedFace=null;nextZ=0;pushPull.disabled=true;
  for(const c of data.components){
   const d={x:Number(c.len),y:Number(c.thick),z:Number(c.width)};

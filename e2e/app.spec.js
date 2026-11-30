@@ -560,3 +560,29 @@ test('rectangles can be drawn from a corner or from the center', async ({ page }
   expect(matchesCorner).toBe(true);
   expect(problems).toEqual([]);
 });
+
+test('undo clears the exact-size boxes and tool state left over from drawing', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await page.click('#toolCircle');
+  const center = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.4, 0.1));
+  const edge = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.2, 0.1));
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(edge.x, edge.y, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator('#sketchShapeDim')).toBeVisible();
+  await page.click('#undoProject');
+  await expect(page.locator('#sketchShapeDim')).toBeHidden();
+  await expect.poll(async () => (await snapshot(page)).items[0].profiles).toBe(0);
+  await selectBoard(page, 0);
+  await drawRectangle(page, 0, [-0.6, -0.5], [-0.3, 0.2]);
+  await page.click('#undoProject');
+  await page.click('#undoProject');
+  await expect(page.locator('#sketchDimensions')).toBeHidden();
+  await page.click('#undoProject');
+  await expect.poll(async () => (await snapshot(page)).items.length).toBe(0);
+  await expect(page.locator('#sketchShapeDim')).toBeHidden();
+  await expect(page.locator('#sketchDimensions')).toBeHidden();
+  expect(problems).toEqual([]);
+});
