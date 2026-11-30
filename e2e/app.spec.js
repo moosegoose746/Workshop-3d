@@ -337,3 +337,21 @@ test('Push/Pull on a selected region cuts only that region', async ({ page }) =>
   await expect(page.locator('#toolPushPull')).toBeEnabled();
   expect(problems).toEqual([]);
 });
+
+test('a region can be selected right after drawing, without choosing the Select tool', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await drawRectangle(page, 0, [-0.6, -0.5], [0.2, 0.5]);
+  await drawRectangle(page, 0, [-0.2, -0.5], [0.6, 0.5]);
+  const onlyFirst = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.45, 0));
+  await page.mouse.move(onlyFirst.x, onlyFirst.y);
+  await page.mouse.click(onlyFirst.x, onlyFirst.y);
+  await expect.poll(async () => (await page.evaluate(() => window.__w3d.regionState())).selected?.profiles).toBe(1);
+
+  await page.click('#toolPushPull');
+  await expect(page.locator('#featureStatus')).toContainText('Selected region only');
+  await page.click('#featureApply');
+  await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(1);
+  expect((await snapshot(page)).items[0].profiles).toBe(3);
+  expect(problems).toEqual([]);
+});
