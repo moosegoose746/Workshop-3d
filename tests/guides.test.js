@@ -73,3 +73,14 @@ test('a moving shape snaps onto a guide line', () => {
   assert.ok(['guide', 'align'].includes(snap.target.kind));
   assert.ok(near(snap.dz, -0.08) && near(snap.dx, 0));
 });
+
+import { isValidGuide as validGuide, normalizeGuide as normGuide } from '../src/geometry/guides.js';
+
+test('dimensions are valid annotations with two distinct points, an offset and a face', () => {
+  const dim = { id: 'd1', type: 'dimension', point: { x: 0, z: 0 }, b: { x: 3, z: 4 }, offset: 0.5, faceSign: 1 };
+  assert.equal(validGuide(dim), true);
+  assert.deepEqual(normGuide(dim), dim);
+  assert.equal(validGuide({ ...dim, b: { x: 0, z: 0 } }), false);
+  assert.equal(validGuide({ ...dim, faceSign: 0 }), false);
+  assert.equal(validGuide({ ...dim, offset: NaN }), false);
+});

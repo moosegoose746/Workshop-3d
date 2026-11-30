@@ -2,6 +2,8 @@
  * Guides are persistent reference marks on a board face, in board-local {x, z} inches:
  *   { id, type: 'line',  point: {x, z}, direction: {x, z} }   an unbounded line
  *   { id, type: 'point', point: {x, z} }                       a marker point
+ *   { id, type: 'dimension', point: a, b, offset, faceSign }   a pinned measurement from a to b,
+ *                                                              drawn `offset` inches to the side
  * They never change the board's geometry; they only help position other work.
  */
 
@@ -12,6 +14,10 @@ export function isValidGuide(guide) {
   if (!guide || typeof guide !== 'object' || typeof guide.id !== 'string' || !guide.id) return false;
   if (!isPoint(guide.point)) return false;
   if (guide.type === 'point') return true;
+  if (guide.type === 'dimension') {
+    return isPoint(guide.b) && finite(guide.offset) && [-1, 1].includes(guide.faceSign) &&
+      Math.hypot(guide.b.x - guide.point.x, guide.b.z - guide.point.z) > 1e-9;
+  }
   return guide.type === 'line' && isPoint(guide.direction) &&
     Math.hypot(guide.direction.x, guide.direction.z) > 1e-9;
 }
@@ -20,6 +26,9 @@ export function isValidGuide(guide) {
 export function normalizeGuide(guide) {
   const point = { x: Number(guide.point.x), z: Number(guide.point.z) };
   if (guide.type === 'point') return { id: guide.id, type: 'point', point };
+  if (guide.type === 'dimension') {
+    return { id: guide.id, type: 'dimension', point, b: { x: Number(guide.b.x), z: Number(guide.b.z) }, offset: Number(guide.offset), faceSign: guide.faceSign };
+  }
   const length = Math.hypot(guide.direction.x, guide.direction.z);
   return { id: guide.id, type: 'line', point, direction: { x: guide.direction.x / length, z: guide.direction.z / length } };
 }

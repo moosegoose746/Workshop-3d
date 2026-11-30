@@ -518,3 +518,28 @@ test('right-click menu deletes, copies and pastes sketch regions and deletes gui
   await expect.poll(async () => (await snapshot(page)).items[0].guides).toBe(0);
   expect(problems).toEqual([]);
 });
+
+test('the Dimension tool pins a measurement that stays, hides, and can be deleted', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await openSectionContaining(page, '#toolDimension');
+  await page.click('#toolDimension');
+  const a = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.6, -0.8));
+  const b = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.4, -0.8));
+  const side = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.0, -0.3));
+  for (const point of [a, b, side]) {
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.mouse.click(point.x, point.y);
+  }
+  await expect.poll(async () => (await snapshot(page)).items[0].dims).toBe(1);
+  expect((await snapshot(page)).store[0].dims).toBe(1);
+  await expect(page.locator('#guideCount')).toContainText('1 dimension');
+  await page.click('#toolCancel');
+  await openSectionContaining(page, '#toggleDims');
+  await page.click('#toggleDims');
+  await expect(page.locator('#toggleDims')).toHaveText('Show dimensions');
+  await page.click('#toggleDims');
+  await page.click('#clearDims');
+  await expect.poll(async () => (await snapshot(page)).items[0].dims).toBe(0);
+  expect(problems).toEqual([]);
+});
