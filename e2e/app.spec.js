@@ -799,5 +799,8 @@ test('Joinery cuts the face you click on', async ({ page }) => {
   await expect(page.locator('#sketchHint')).toContainText('Click a face');
   await page.mouse.click(top.x, top.y);
   await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(3);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#joineryTools')).toBeHidden();
+  expect((await snapshot(page)).items[0].features).toBe(3);
   expect(problems).toEqual([]);
 });
