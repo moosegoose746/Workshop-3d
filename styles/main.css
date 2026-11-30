@@ -5,3 +5,4 @@
 
 .sketch-readout{position:absolute;z-index:14;left:50%;bottom:64px;transform:translateX(-50%);max-width:calc(100% - 120px);padding:7px 12px;background:#10151bf2;border:1px solid #66839a;border-radius:8px;color:#e6f0f8;font:12px system-ui,sans-serif;box-shadow:0 3px 12px #0009;pointer-events:none;text-align:center}.sketch-readout[hidden]{display:none}
 .guide-panel{bottom:108px;pointer-events:auto;display:flex;align-items:center;gap:10px}.guide-panel label{display:flex;align-items:center;gap:6px}.guide-panel input{width:120px;min-height:30px;padding:3px 7px}.guide-panel span{color:#9eabb8;font-size:11px}.guide-panel[hidden]{display:none}
+.tool-palette{flex-wrap:wrap;overflow:visible;align-content:flex-start}.tool-palette .palette-group{break-inside:avoid}
