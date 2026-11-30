@@ -701,3 +701,25 @@ test('Joinery presets cut a dado, a rabbet and a tenon', async ({ page }) => {
   await expect(page.locator('#sketchHint')).not.toContainText('Could not cut');
   expect(problems).toEqual([]);
 });
+
+test('Joinery can repeat a dado at set spacing', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await page.keyboard.press('j');
+  await page.selectOption('#joinType', 'dado');
+  await page.fill('#joinWidth', '3/4');
+  await page.fill('#joinDepth', '1/4');
+  await page.fill('#joinLeft', '4');
+  await expect(page.locator('#joinMode')).toBeHidden();
+  await page.fill('#joinCount', '3');
+  await expect(page.locator('#joinMode')).toBeVisible();
+  await page.selectOption('#joinMode', 'center');
+  await page.fill('#joinSpacing', '6');
+  await page.click('#joinPlace');
+  await expect.poll(async () => (await snapshot(page)).items[0].profiles).toBe(3);
+  await page.fill('#joinCount', '60');
+  await page.click('#joinPlace');
+  await expect(page.locator('#sketchHint')).toContainText('up to 50');
+  expect((await snapshot(page)).items[0].profiles).toBe(3);
+  expect(problems).toEqual([]);
+});

@@ -68,3 +68,21 @@ test('joint output validates as project data', () => {
   project.components.push(records.component);
   assert.deepEqual(validateProject(project), []);
 });
+
+test('repeated dados step on center, by gap, or evenly spread', async () => {
+  const { buildRepeatedJoint } = await import('../src/geometry/joinery.js');
+  let n = 0; const id = () => 'i' + n++;
+  const dims = { x: 24, y: 0.75, z: 6 };
+  const base = { faceSign: 1, width: 0.75, depth: 0.25, left: 4 };
+  const xs = j => j.preview.map(pts => Math.min(...pts.map(p => p.x)) + 12);
+  const c = buildRepeatedJoint('dado', base, dims, id, { count: 3, mode: 'center', spacing: 6 });
+  assert.deepEqual(xs(c), [4, 10, 16]);
+  const g = buildRepeatedJoint('dado', base, dims, id, { count: 3, mode: 'gap', spacing: 5.25 });
+  assert.deepEqual(xs(g).map(v => Math.round(v * 100) / 100), [4, 10, 16]);
+  const s = buildRepeatedJoint('dado', base, dims, id, { count: 3, mode: 'spread' });
+  assert.equal(s.profiles.length, 3);
+  assert.ok(Math.abs(xs(s)[0] - (24 - 2.25) / 4) < 1e-9);
+  assert.throws(() => buildRepeatedJoint('dado', base, dims, id, { count: 3, mode: 'center', spacing: 0.5 }), /overlap/);
+  assert.throws(() => buildRepeatedJoint('dado', base, dims, id, { count: 5, mode: 'center', spacing: 6 }), /Cut 5 of 5/);
+  assert.throws(() => buildRepeatedJoint('rabbet', { ...base, side: 'left' }, dims, id, { count: 2, mode: 'center', spacing: 3 }), /Only/);
+});
