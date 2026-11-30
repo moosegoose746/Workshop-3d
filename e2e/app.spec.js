@@ -25,6 +25,10 @@ async function openApp(page) {
 const snapshot = page => page.evaluate(() => window.__w3d.snapshot());
 const numberFrom = async locator => parseFloat((await locator.textContent()).replace(/[^0-9.\-]/g, ''));
 
+async function setFace(page, face) {
+  await page.evaluate(value => { const select = document.getElementById('joinFace'); select.value = value; select.dispatchEvent(new Event('change')); }, face);
+}
+
 async function addBoard(page) {
   const before = (await snapshot(page)).items.length;
   await page.locator('#add').evaluate(element => { element.closest('details').open = true; });
@@ -729,7 +733,7 @@ test('Joinery can cut the bottom face, an edge and an end', async ({ page }) => 
   await addBoard(page);
   await page.keyboard.press('j');
   await page.selectOption('#joinType', 'dado');
-  await page.selectOption('#joinFace', 'bottom');
+  await setFace(page, 'bottom');
   await page.fill('#joinWidth', '3/4');
   await page.fill('#joinDepth', '1/4');
   await page.fill('#joinLeft', '4');
@@ -739,7 +743,7 @@ test('Joinery can cut the bottom face, an edge and an end', async ({ page }) => 
   expect(await page.evaluate(x => window.__w3d.probeSolid(0, x, -0.3, 0), cx)).toBe(false);
   expect(await page.evaluate(x => window.__w3d.probeSolid(0, x, 0.3, 0), cx)).toBe(true);
   // edge dado: cut sits at the outside edge, 1/4 into the width
-  await page.selectOption('#joinFace', 'front');
+  await setFace(page, 'front');
   await page.fill('#joinWidth', '1/4');
   await page.fill('#joinLeft', '10');
   await page.click('#joinPlace');
@@ -750,7 +754,7 @@ test('Joinery can cut the bottom face, an edge and an end', async ({ page }) => 
   expect(await page.evaluate(x => window.__w3d.probeSolid(0, x, 0, 2.0), 10 + 0.125 - 18)).toBe(true);
   // mortise in the end
   await page.selectOption('#joinType', 'mortise');
-  await page.selectOption('#joinFace', 'right');
+  await setFace(page, 'right');
   await page.fill('#joinWidth', '1/4');
   await page.fill('#joinLength', '2');
   await page.fill('#joinDepth', '1');
@@ -761,5 +765,27 @@ test('Joinery can cut the bottom face, an edge and an end', async ({ page }) => 
   await page.click('#joinPlace');
   await expect(page.locator('#sketchHint')).toContainText('depth');
   expect((await snapshot(page)).items[0].features).toBe(3);
+  expect(problems).toEqual([]);
+});
+
+test('Joinery cuts the face you click on', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await page.keyboard.press('j');
+  await page.selectOption('#joinType', 'mortise');
+  await page.fill('#joinWidth', '1/4');
+  await page.fill('#joinLength', '1');
+  await page.fill('#joinDepth', '1/4');
+  await expect(page.locator('#joinFace')).toBeHidden();
+  const top = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.2, 0.2));
+  await page.mouse.move(top.x, top.y);
+  await expect(page.locator('#joinFaceLabel')).toHaveText('Top face');
+  // find the screen position of the +z edge face and hover it
+  const edge = await page.evaluate(() => window.__w3d.screenPointOnLocal(0, 4, 0, 2.75));
+  await page.mouse.move(edge.x, edge.y, { steps: 3 });
+  await expect(page.locator('#joinFaceLabel')).toHaveText('Front edge');
+  await page.mouse.click(edge.x, edge.y);
+  await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(1);
+  expect(await page.evaluate(() => window.__w3d.probeSolid(0, 4 - 0.1, 0, 2.7))).toBe(false);
   expect(problems).toEqual([]);
 });
