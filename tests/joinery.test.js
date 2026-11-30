@@ -86,3 +86,40 @@ test('repeated dados step on center, by gap, or evenly spread', async () => {
   assert.throws(() => buildRepeatedJoint('dado', base, dims, id, { count: 5, mode: 'center', spacing: 6 }), /Cut 5 of 5/);
   assert.throws(() => buildRepeatedJoint('rabbet', { ...base, side: 'left' }, dims, id, { count: 2, mode: 'center', spacing: 3 }), /Only/);
 });
+
+test('joints on edges and ends become box cuts with the right volume and place', async () => {
+  const { buildFaceJoint } = await import('../src/geometry/joinery.js');
+  const { featureVolumeDelta } = await import('../src/geometry/board-volume.js');
+  let n = 0; const id = () => 'f' + n++;
+  const d = { x: 36, y: 0.75, z: 5.5 };
+  // dado on the front edge, 1/4 wide and deep, 10" from the left end
+  const front = buildFaceJoint('dado', { width: 0.25, depth: 0.25, left: 10 }, d, id, {}, 'front');
+  assert.equal(front.profiles.length, 0);
+  const box = front.features[0].box;
+  // front = +z side: cut sits at the outside z edge, spans the thickness
+  assert.ok(Math.abs(box.max.z - d.z / 2) < 1e-9 && Math.abs(box.min.z - (d.z / 2 - 0.25)) < 1e-9);
+  assert.ok(Math.abs(box.min.x - (-18 + 10)) < 1e-9);
+  assert.ok(Math.abs((box.max.y - box.min.y) - d.y) < 1e-9);
+  assert.ok(Math.abs(featureVolumeDelta({ thickness: d.y, features: front.features }) + 0.25 * 0.25 * d.y) < 1e-9);
+  // mortise in the right end
+  const end = buildFaceJoint('mortise', { width: 0.25, length: 2, depth: 1.5, left: 2.75, top: 0.375 }, d, id, {}, 'right');
+  const eb = end.features[0].box;
+  assert.ok(Math.abs(eb.max.x - 18) < 1e-9 && Math.abs(eb.min.x - 16.5) < 1e-9);
+  assert.ok(Math.abs((eb.max.z - eb.min.z) - 2) < 1e-9);
+  // bottom face uses profiles with direction -1
+  const bottom = buildFaceJoint('dado', { width: 1, depth: 0.25, left: 1 }, d, id, {}, 'bottom');
+  assert.equal(bottom.features[0].direction, -1);
+  assert.equal(bottom.profiles[0].faceSign, -1);
+  // too deep for the face
+  assert.throws(() => buildFaceJoint('mortise', { width: 0.25, length: 2, depth: 6, left: 2.75, top: 0.375 }, d, id, {}, 'front'), /depth/i);
+  // a box feature is a valid project feature
+  const { createBoardRecords } = await import('../src/app/project-adapter.js');
+  const { createProject, validateProject } = await import('../src/project/project-model.js');
+  let m = 0; const idf = () => 'p-' + (++m);
+  const project = createProject({ idFactory: idf, now: () => '2026-01-01T00:00:00.000Z' });
+  const records = createBoardRecords({ idFactory: idf, name: 'B', presetKey: '1x6', nominal: '1×6', dimensions: { length: 36, thickness: 0.75, width: 5.5 }, position: [0, 0.375, 0], species: 'Douglas fir', density: 33 });
+  project.materials.push(records.material);
+  records.component.geometry.features = front.features;
+  project.components.push(records.component);
+  assert.deepEqual(validateProject(project), []);
+});

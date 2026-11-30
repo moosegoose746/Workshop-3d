@@ -26,9 +26,10 @@ export function createBoardGeometry(d,cuts={left:0,right:0},sketchCuts=[],sketch
  let source=new Brush(geometry,material);source.updateMatrixWorld(true);
  try{
   for(const feature of features){
-   const depth=feature.extent==='through-all'?d.y+epsilon*2:Number(feature.distance);
+   const depth=feature.box?1:feature.extent==='through-all'?d.y+epsilon*2:Number(feature.distance);
    if(!(depth>0&&Number.isFinite(depth)))throw new Error('Enter a positive Push/Pull distance.');
    const cutterGeometries=[];
+   if(feature.box){const b=feature.box,e=epsilon,grow=(lo,hi,lim)=>[lo<=-lim+e?lo-e:lo,hi>=lim-e?hi+e:hi],[x0,x1]=grow(b.min.x,b.max.x,d.x/2),[y0,y1]=grow(b.min.y,b.max.y,d.y/2),[z0,z1]=grow(b.min.z,b.max.z,d.z/2),boxGeometry=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);boxGeometry.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);boxGeometry.clearGroups();cutterGeometries.push(boxGeometry)}
    for(const profileId of feature.profileIds||[]){
     const profile=profileMap.get(profileId);if(!profile)throw new Error('A modeling feature refers to a missing sketch profile.');
     const cutterGeometry=new THREE.ExtrudeGeometry(profileToShape(profile),{depth:depth+epsilon*2,bevelEnabled:false,steps:1,curveSegments:48});

@@ -34,6 +34,8 @@ export function createProject({ idFactory, now = () => new Date().toISOString(),
   };
 }
 
+const isValidBox = box => isRecord(box) && ['min', 'max'].every(k => isRecord(box[k]) && ['x', 'y', 'z'].every(a => finite(box[k][a]))) && ['x', 'y', 'z'].every(a => box.max[a] > box.min[a]);
+
 export function validateProject(project) {
   const errors = [];
   if (!isRecord(project) || project.format !== FORMAT || project.schemaVersion !== SCHEMA_VERSION) {
@@ -150,7 +152,7 @@ export function validateProject(project) {
             !['cut', 'join'].includes(feature.operation) ||
             !['distance', 'through-all'].includes(feature.extent) ||
             ![-1, 1].includes(feature.direction) ||
-            !Array.isArray(feature.profileIds) || feature.profileIds.length === 0 ||
+            !Array.isArray(feature.profileIds) || (feature.profileIds.length === 0 && !isValidBox(feature.box)) ||
             (feature.extent === 'distance' && (!finite(feature.distance) || feature.distance <= 0))) {
           errors.push(`Invalid modeling feature on component: ${component.id}`);
           continue;

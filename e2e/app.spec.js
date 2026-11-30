@@ -684,7 +684,7 @@ test('Joinery presets cut a dado, a rabbet and a tenon', async ({ page }) => {
     return { minX: Math.min(...pts.map(p => p.x)), maxX: Math.max(...pts.map(p => p.x)) };
   });
   const midX = (info.minX + info.maxX) / 2;
-  const hole = await page.evaluate(x => window.__w3d.probeSolid(0, x, 0.5 - 0.05, 0), midX);
+  const hole = await page.evaluate(x => window.__w3d.probeSolid(0, x, 0.3, 0), midX);
   expect(hole).toBe(false);
   const solid = await page.evaluate(x => window.__w3d.probeSolid(0, x + 3, 0.2, 0), midX);
   expect(solid).toBe(true);
@@ -721,5 +721,45 @@ test('Joinery can repeat a dado at set spacing', async ({ page }) => {
   await page.click('#joinPlace');
   await expect(page.locator('#sketchHint')).toContainText('up to 50');
   expect((await snapshot(page)).items[0].profiles).toBe(3);
+  expect(problems).toEqual([]);
+});
+
+test('Joinery can cut the bottom face, an edge and an end', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await page.keyboard.press('j');
+  await page.selectOption('#joinType', 'dado');
+  await page.selectOption('#joinFace', 'bottom');
+  await page.fill('#joinWidth', '3/4');
+  await page.fill('#joinDepth', '1/4');
+  await page.fill('#joinLeft', '4');
+  await page.click('#joinPlace');
+  await expect.poll(async () => (await snapshot(page)).items[0].profiles).toBe(1);
+  const cx = 4 + 0.375 - 18;
+  expect(await page.evaluate(x => window.__w3d.probeSolid(0, x, -0.3, 0), cx)).toBe(false);
+  expect(await page.evaluate(x => window.__w3d.probeSolid(0, x, 0.3, 0), cx)).toBe(true);
+  // edge dado: cut sits at the outside edge, 1/4 into the width
+  await page.selectOption('#joinFace', 'front');
+  await page.fill('#joinWidth', '1/4');
+  await page.fill('#joinLeft', '10');
+  await page.click('#joinPlace');
+  await expect(page.locator('#sketchHint')).not.toContainText('Could not');
+  await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(2);
+  // front edge dado at x = 10 from left, near the +z side
+  expect(await page.evaluate(x => window.__w3d.probeSolid(0, x, 0, 2.7), 10 + 0.125 - 18)).toBe(false);
+  expect(await page.evaluate(x => window.__w3d.probeSolid(0, x, 0, 2.0), 10 + 0.125 - 18)).toBe(true);
+  // mortise in the end
+  await page.selectOption('#joinType', 'mortise');
+  await page.selectOption('#joinFace', 'right');
+  await page.fill('#joinWidth', '1/4');
+  await page.fill('#joinLength', '2');
+  await page.fill('#joinDepth', '1');
+  await page.click('#joinPlace');
+  await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(3);
+  // too deep for the end face is rejected with a message
+  await page.fill('#joinDepth', '500');
+  await page.click('#joinPlace');
+  await expect(page.locator('#sketchHint')).toContainText('depth');
+  expect((await snapshot(page)).items[0].features).toBe(3);
   expect(problems).toEqual([]);
 });

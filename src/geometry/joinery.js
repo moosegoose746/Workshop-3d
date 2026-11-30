@@ -161,3 +161,56 @@ export function buildRepeatedJoint(type, p, dims, idFactory, rep = {}) {
   out.summary = `${count} × ${out.summary}`;
   return out;
 }
+
+export const FACES = ['top', 'bottom', 'front', 'back', 'left', 'right'];
+export const FACE_LABELS = { top: 'Top face', bottom: 'Bottom face', front: 'Front edge', back: 'Back edge', left: 'Left end', right: 'Right end' };
+
+/**
+ * Describe a board face as a "virtual board" whose top face is the chosen face,
+ * so the same joint builders work on any face. toReal/toVirt convert between the
+ * virtual frame (x across the face, y out of the face, z down the face) and the
+ * board's own frame (x length, y thickness, z width).
+ */
+export function faceFrame(face, dims) {
+  switch (face) {
+    case 'front': return { dims: { x: dims.x, y: dims.z, z: dims.y }, toReal: v => ({ x: v.x, y: -v.z, z: v.y }), toVirt: r => ({ x: r.x, y: r.z, z: -r.y }) };
+    case 'back': return { dims: { x: dims.x, y: dims.z, z: dims.y }, toReal: v => ({ x: v.x, y: -v.z, z: -v.y }), toVirt: r => ({ x: r.x, y: -r.z, z: -r.y }) };
+    case 'right': return { dims: { x: dims.z, y: dims.x, z: dims.y }, toReal: v => ({ x: v.y, y: -v.z, z: v.x }), toVirt: r => ({ x: r.z, y: r.x, z: -r.y }) };
+    case 'left': return { dims: { x: dims.z, y: dims.x, z: dims.y }, toReal: v => ({ x: -v.y, y: -v.z, z: v.x }), toVirt: r => ({ x: r.z, y: -r.x, z: -r.y }) };
+    default: return null;
+  }
+}
+
+/**
+ * Build a (possibly repeated) joint on any face. Top and bottom faces use sketch
+ * profiles; edges and ends use box cuts, which carry their own geometry.
+ */
+export function buildFaceJoint(type, p, dims, idFactory, rep = {}, face = 'top') {
+  if (!FACES.includes(face)) fail('Unknown board face.');
+  if (type === 'tenon' || face === 'top' || face === 'bottom') {
+    return buildRepeatedJoint(type, { ...p, faceSign: face === 'bottom' ? -1 : 1 }, dims, idFactory, rep);
+  }
+  const frame = faceFrame(face, dims);
+  const joint = buildRepeatedJoint(type, { ...p, faceSign: 1 }, frame.dims, () => 'virtual', rep);
+  const hy = frame.dims.y / 2;
+  const boxes = [], features = [];
+  joint.preview.forEach((pts, i) => {
+    const f = joint.features[i];
+    const through = f.extent === 'through-all';
+    const y0 = through ? -hy : (f.direction > 0 ? hy - f.distance : -hy);
+    const y1 = through ? hy : (f.direction > 0 ? hy : -hy + f.distance);
+    const xs = pts.map(q => q.x), zs = pts.map(q => q.z);
+    const a = frame.toReal({ x: Math.min(...xs), y: y0, z: Math.min(...zs) });
+    const b = frame.toReal({ x: Math.max(...xs), y: y1, z: Math.max(...zs) });
+    const box = {
+      min: { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), z: Math.min(a.z, b.z) },
+      max: { x: Math.max(a.x, b.x), y: Math.max(a.y, b.y), z: Math.max(a.z, b.z) }
+    };
+    boxes.push(box);
+    features.push({
+      id: idFactory(), operation: 'cut', extent: 'distance', direction: 1, profileIds: [], box,
+      distance: Math.min(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z)
+    });
+  });
+  return { profiles: [], features, preview: [], boxes, summary: `${joint.summary} on the ${FACE_LABELS[face].toLowerCase()}` };
+}

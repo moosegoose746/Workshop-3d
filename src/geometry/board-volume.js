@@ -47,6 +47,12 @@ export function featureVolumeDelta({ thickness, sketchProfiles = [], features = 
   const profiles = new Map((sketchProfiles || []).map(profile => [profile.id, profile]));
   let delta = 0;
   for (const feature of features || []) {
+    if (feature.box) {
+      const { min, max } = feature.box;
+      const volume = (max.x - min.x) * (max.y - min.y) * (max.z - min.z);
+      if (finite(volume) && volume > 0) delta += feature.operation === 'join' ? volume : -volume;
+      continue;
+    }
     const area = (feature.profileIds || [])
       .reduce((sum, id) => sum + shapeArea(profiles.get(id)), 0);
     const requested = feature.extent === 'through-all' ? thickness : Number(feature.distance);
