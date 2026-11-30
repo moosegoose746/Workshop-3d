@@ -543,3 +543,25 @@ test('the Dimension tool pins a measurement that stays, hides, and can be delete
   await expect.poll(async () => (await snapshot(page)).items[0].dims).toBe(0);
   expect(problems).toEqual([]);
 });
+
+test('rectangles can be drawn from a corner or from the center', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await openSectionContaining(page, '#rectModeToggle');
+  await drawRectangle(page, 0, [-0.6, -0.5], [-0.3, 0.2]);
+  await page.click('#rectModeToggle');
+  await expect(page.locator('#rectModeToggle')).toContainText('center');
+  await drawRectangle(page, 0, [-0.6, -0.5], [-0.3, 0.2]);
+  const [corner, center] = (await page.evaluate(() => window.__w3d.profilePoints(0))).map(profile => profile.points);
+  const size = pts => [Math.abs(pts[2].x - pts[0].x), Math.abs(pts[2].z - pts[0].z)];
+  const mid = pts => [(pts[0].x + pts[2].x) / 2, (pts[0].z + pts[2].z) / 2];
+  expect(size(center)[0]).toBeCloseTo(2 * size(corner)[0], 2);
+  expect(size(center)[1]).toBeCloseTo(2 * size(corner)[1], 2);
+  const start = [Math.min(corner[0].x, corner[2].x), Math.min(corner[0].z, corner[2].z)];
+  const startAlt = [Math.max(corner[0].x, corner[2].x), Math.max(corner[0].z, corner[2].z)];
+  const centerMid = mid(center);
+  const matchesCorner = [start, startAlt, [start[0], startAlt[1]], [startAlt[0], start[1]]]
+    .some(c => Math.abs(c[0] - centerMid[0]) < 0.05 && Math.abs(c[1] - centerMid[1]) < 0.05);
+  expect(matchesCorner).toBe(true);
+  expect(problems).toEqual([]);
+});
