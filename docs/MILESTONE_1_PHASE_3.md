@@ -27,3 +27,13 @@ Phase 3 extends the compatibility bridge so persistent edits made through the ex
 ## Verification
 
 Automated tests cover geometry, material, layout, group identity mapping, deletion cleanup, and failure atomicity in addition to the earlier Phase 1 and Phase 2 coverage. Browser interaction testing is required before this phase is considered complete.
+
+## Follow-up: store rebuild on open and undo/redo
+
+The legacy loader rebuilds renderer items from v1 JSON without any v2 identity. Before this change the Project Store therefore kept describing the project as it was before an open or an undo/redo restore, and later edits to the reloaded boards were silently skipped by synchronization.
+
+- `src/app/project-rebuild.js` builds a fresh v2 project from the loaded legacy data through the v1-to-v2 migration, and returns a stable identity (ID, name, normalized layout marks with IDs) for each renderer item, matched by index.
+- `loadProjectData()` now calls it after the items are rebuilt, replaces the store contents, clears the store's own history, and assigns the identities to the items. If migration rejects the data, the store is reset to an empty project and the items stay unregistered (a console warning is logged), which matches the previous legacy-item behavior.
+- Known limitation: component and mark IDs are regenerated on every open and every undo/redo restore, because the snapshot history stores v1 JSON that has no component IDs. Sketch profile and feature IDs are preserved. Persistent IDs across undo require replacing the snapshot history with the Project Store's history, which remains separate work.
+- Custom solids drawn on the ground now receive a v2 board record when a project is opened or restored.
+- Browser interaction testing is still required.
