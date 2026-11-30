@@ -359,10 +359,15 @@ test('a region can be selected right after drawing, without choosing the Select 
 test('recessing one region then cutting the adjacent region through the board gives correct geometry', async ({ page }) => {
   const problems = await openApp(page);
   await addBoard(page);
-  await drawRectangle(page, 0, [-0.6, -0.5], [0.2, 0.5]);
-  await drawRectangle(page, 0, [-0.2, -0.5], [0.6, 0.5]);
+  await drawRectangle(page, 0, [-0.9, -0.9], [0.2, 0.9]);
+  await drawRectangle(page, 0, [-0.2, -0.9], [0.9, 0.9]);
   await openSectionContaining(page, '#toolSelect');
   await page.click('#toolSelect');
+  // Look straight down and zoom in so board regions sit well clear of the Move gizmo's handles.
+  await page.click('#viewTop');
+  await page.mouse.move(700, 470);
+  for (let i = 0; i < 4; i += 1) await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(500);
 
   async function pushRegion(fraction, extent, distance) {
     const point = await page.evaluate(([x, z]) => window.__w3d.screenPointOnTop(0, x, z), fraction);
@@ -378,14 +383,14 @@ test('recessing one region then cutting the adjacent region through the board gi
     await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(before + 1);
   }
 
-  await pushRegion([0, 0], 'distance', '1/2');
-  await pushRegion([-0.5, 0], 'through-all');
+  await pushRegion([0, -0.8], 'distance', '1/2');
+  await pushRegion([-0.6, -0.8], 'through-all');
 
   const solid = (x, y, z) => page.evaluate(([px, py, pz]) => window.__w3d.probeSolid(0, px, py, pz), [x, y, z]);
   expect(await solid(-7.2, 0, 0.3)).toBe(false);   // cut through the left region
   expect(await solid(0, 0.2, 0.3)).toBe(false);    // recess is open above its floor
   expect(await solid(0, -0.25, 0.3)).toBe(true);   // recess leaves 1/4" of wood below
   expect(await solid(7.2, 0, 0.3)).toBe(true);     // right region untouched
-  expect(await solid(15, 0, 0.3)).toBe(true);      // rest of the board untouched
+  expect(await solid(17.5, 0, 0.3)).toBe(true);    // rest of the board untouched
   expect(problems).toEqual([]);
 });
