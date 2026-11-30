@@ -666,3 +666,38 @@ test('arrow keys lock the drawing axis and show a badge', async ({ page }) => {
   await page.mouse.up();
   expect(problems).toEqual([]);
 });
+
+test('Joinery presets cut a dado, a rabbet and a tenon', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await page.keyboard.press('j');
+  await expect(page.locator('#joineryTools')).toBeVisible();
+  await page.selectOption('#joinType', 'dado');
+  await page.fill('#joinWidth', '3/4');
+  await page.fill('#joinDepth', '1/4');
+  await page.fill('#joinLeft', '2');
+  await page.click('#joinPlace');
+  await expect.poll(async () => (await snapshot(page)).items[0].profiles).toBe(1);
+  const info = await page.evaluate(() => {
+    const w = window.__w3d;
+    const pts = w.profilePoints(0)[0].points;
+    return { minX: Math.min(...pts.map(p => p.x)), maxX: Math.max(...pts.map(p => p.x)) };
+  });
+  const midX = (info.minX + info.maxX) / 2;
+  const hole = await page.evaluate(x => window.__w3d.probeSolid(0, x, 0.5 - 0.05, 0), midX);
+  expect(hole).toBe(false);
+  const solid = await page.evaluate(x => window.__w3d.probeSolid(0, x + 3, 0.2, 0), midX);
+  expect(solid).toBe(true);
+  // flush rabbet on the right end must not break the geometry
+  await page.selectOption('#joinType', 'rabbet');
+  await page.selectOption('#joinSide', 'right');
+  await page.click('#joinPlace');
+  await expect.poll(async () => (await snapshot(page)).items[0].profiles).toBe(2);
+  // tenon on the left end
+  await page.selectOption('#joinType', 'tenon');
+  await page.selectOption('#joinSide', 'left');
+  await page.click('#joinPlace');
+  await expect.poll(async () => (await snapshot(page)).items[0].profiles).toBeGreaterThan(2);
+  await expect(page.locator('#sketchHint')).not.toContainText('Could not cut');
+  expect(problems).toEqual([]);
+});
