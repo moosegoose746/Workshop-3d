@@ -394,3 +394,48 @@ test('recessing one region then cutting the adjacent region through the board gi
   expect(await solid(17.5, 0, 0.3)).toBe(true);    // rest of the board untouched
   expect(problems).toEqual([]);
 });
+
+test('sketching snaps to the outline of an earlier cut and offers alignment guides', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await drawRectangle(page, 0, [-0.5, -0.4], [-0.1, 0.4]);
+  await page.click('#toolPushPull');
+  await expect(page.locator('#featureApply')).toBeEnabled();
+  await page.click('#featureApply');
+  await expect.poll(async () => (await snapshot(page)).items[0].features).toBe(1);
+
+  const [profile] = await page.evaluate(() => window.__w3d.profilePoints(0));
+  const corner = profile.points[2];
+  await openSectionContaining(page, '#toolRect');
+  await page.click('#toolRect');
+
+  const corner_snap = await page.evaluate(([x, z]) => window.__w3d.snapAt(0, x, z), [corner.x + 0.04, corner.z - 0.03]);
+  expect(corner_snap.kind).toBe('endpoint');
+  expect(corner_snap.point.x).toBeCloseTo(corner.x, 5);
+  expect(corner_snap.point.z).toBeCloseTo(corner.z, 5);
+
+  const aligned = await page.evaluate(([x, z]) => window.__w3d.snapAt(0, x, z), [corner.x + 0.04, corner.z + 1.0]);
+  expect(aligned.kind).toBe('align');
+  expect(aligned.point.x).toBeCloseTo(corner.x, 5);
+  expect(aligned.guides).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
+});
+
+test('the Measure tool reports the distance between two snapped points', async ({ page }) => {
+  const problems = await openApp(page);
+  await addBoard(page);
+  await openSectionContaining(page, '#toolMeasure');
+  await page.click('#toolMeasure');
+  const from = await page.evaluate(() => window.__w3d.screenPointOnTop(0, -0.5, 0.2));
+  const to = await page.evaluate(() => window.__w3d.screenPointOnTop(0, 0.5, 0.2));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.click(from.x, from.y);
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await expect(page.locator('#sketchReadout')).toContainText('Measuring');
+  await page.mouse.click(to.x, to.y);
+  await expect.poll(async () => (await page.evaluate(() => window.__w3d.measureState())).distance).toBeGreaterThan(15);
+  const state = await page.evaluate(() => window.__w3d.measureState());
+  expect(state.distance).toBeLessThan(21);
+  await expect(page.locator('#sketchReadout')).toContainText('Measured');
+  expect(problems).toEqual([]);
+});
