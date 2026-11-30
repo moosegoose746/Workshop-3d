@@ -40,7 +40,13 @@ Acceptance criteria:
 
 ## Milestone 2 — Code organization
 
-**Status: Planned**
+**Status: In progress (started early on `milestone-1-foundation`)**
+
+Done so far:
+- Styles moved to `styles/main.css`.
+- Extracted from the inline script into `src/geometry/`: `units.js` (inch parsing/formatting), `sketch-math.js` (arc math), `board-geometry.js` (board mesh and Push/Pull boolean builder), `board-volume.js` (feature-aware volume estimate).
+- Still inline in `index.html`: project save/load/history, selection, transforms and snapping, sketch tools, layout marks, pattern and Push/Pull panels, and UI wiring. `projectData()` and `loadProjectData()` stay inline for now because two tests inspect them in place.
+- Verification so far is automated tests, syntax checks, and an undefined-name lint. Browser smoke testing is recorded separately.
 
 Goals:
 - Split application code into focused ES modules.
